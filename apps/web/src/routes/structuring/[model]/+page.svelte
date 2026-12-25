@@ -240,9 +240,7 @@
     .map((f) => fieldError(f))
     .filter((m) => m.length > 0));
 
-  // Erased calculate signature for SensitivityPanel. Same parser issue as
-  // fieldValue — the `as unknown as` chain doesn't survive inline-expression
-  // parsing in the template.
+  // Erased calculate signature for SensitivityPanel.
   let erasedCalculate = $derived(config?.calculate as unknown as (inputs: Record<string, unknown>) => CalculationResult);
 
   // Save current calculation as an option
@@ -454,7 +452,7 @@
              the chevron natively. The trailing risk badge stays inside
              the title row by absolute-positioning since DaisyUI's
              collapse-title centres a single child by default. Print
-             behaviour preserved: class:no-print hides the empty shell
+             behaviour preserved: the no-print class hides the empty shell
              when collapsed; print-include keeps the title row visible. -->
         <div class={['collapse collapse-arrow bg-base-100 border border-base-300 rounded-box', { 'no-print': !showTransferPricing }]}>
           <input type="checkbox" bind:checked={showTransferPricing} />

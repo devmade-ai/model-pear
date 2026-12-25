@@ -71,7 +71,7 @@
   //   buffer (up to 200) stays in memory and is included in the
   //   copy/report; the cap is purely a render-cost reduction.
   // Why: each entry compiles to ~7 DOM nodes; rendering 200 of those
-  //   AND forcing a layout pass via afterUpdate's scrollHeight read
+  //   AND forcing a layout pass via the auto-scroll scrollHeight read
   //   pinned the JS thread on touch devices long enough to read as a
   //   permanent freeze. 50 is empirically enough to read the recent
   //   trail; older entries are still in the report when needed.

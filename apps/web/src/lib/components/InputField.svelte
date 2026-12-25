@@ -56,6 +56,21 @@
     }
     onchange?.({ field: id, value: newValue });
   }
+
+  // Requirement: never rewrite a number the user is still typing.
+  // Approach: write to the element only when `value` differs numerically from
+  //   the text already there, so "-0.5", "007" and "1e3" are left alone.
+  // Alternatives:
+  //   - `{value}` attribute: rejected, Svelte 5 writes the parsed number back
+  //     on each keystroke and destroys partial input.
+  //   - Skip writes while focused: rejected, would also ignore real external
+  //     changes to a focused field.
+  function syncNumber(node: HTMLInputElement) {
+    const stale = value === ''
+      ? node.value !== ''
+      : node.value === '' || Number(node.value) !== Number(value);
+    if (stale) node.value = String(value);
+  }
 </script>
 
 <div>
@@ -86,7 +101,7 @@
     <input
       {id}
       type="number"
-      {value}
+      {@attach syncNumber}
       {min}
       {max}
       {step}

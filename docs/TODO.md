@@ -209,4 +209,3 @@ These need a real browser against a deployed HTTPS instance and cannot be closed
 - [ ] **Branch self-review phases F–I** — visual walkthrough dim + emerald, JS-disabled fallback, a11y/keyboard/screen-reader sweep, PWA install + update + offline, Save-as-PDF preview, Lighthouse, Vercel preview.
 - [ ] **DaisyUI migration audit phase N** — the six visual checks; steps are in `docs/USER_ACTIONS.md`.
 - [ ] **Phase J — tests** for `$lib/theme`, `$lib/pwa`, burger menu and the PWA components. No unit tests exist for `$lib/pwa`: the web vitest config is node-env only (no jsdom, and `virtual:pwa-register` would need aliasing).
-- [ ] **Major-version dependency upgrade epic** — see the High Priority section above.

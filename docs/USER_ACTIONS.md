@@ -9,28 +9,6 @@ This file documents any manual steps that require user intervention. AI assistan
 
 ## Pending Actions
 
-### Approve build scripts (esbuild)
-**Added**: April 28, 2026
-**Priority**: Low
-**Context**: pnpm v10 ignores postinstall build scripts by default for security. pnpm may warn on `pnpm install` that the build script of the transitive dependency `esbuild` was skipped. Builds work fine in this state; the warning is cosmetic. To silence it, approve them once.
-
-#### Steps:
-1. From the repository root, run:
-   ```
-   pnpm approve-builds
-   ```
-2. In the interactive list, select `esbuild` (and any others you want to allow).
-3. Commit the resulting `package.json` change (an `onlyBuiltDependencies` entry is recorded there).
-
-#### Verification:
-- Re-run `pnpm install`. The "Ignored build scripts" warning should be gone.
-
-#### Notes:
-- This is purely a developer-experience cleanup. The app builds and runs correctly without it.
-- The repo root already lists `sharp` under `pnpm.onlyBuiltDependencies` for the icon-generation script.
-
----
-
 ### DaisyUI migration audit — browser-bound visual checks (N1-N6)
 **Added**: April 30, 2026
 **Priority**: Medium
