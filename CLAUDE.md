@@ -900,7 +900,7 @@ See **[BUSINESS_GUIDE.md - Default Entity Configuration](docs/BUSINESS_GUIDE.md#
 - Verify `@model-pear/calculator` resolves in web app
 
 ### State Not Updating
-- Check Svelte reactive declarations (`$:`) include all dependencies
+- Check derived values use `$derived` and component state uses `$state` (runes)
 - Verify store subscriptions are active
 - Ensure state changes trigger reactivity (reassignment, not mutation)
 

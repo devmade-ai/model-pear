@@ -105,7 +105,7 @@
 | **Styling** | Tailwind CSS v4 (CSS-first config) + DaisyUI v5 | `emerald` (light) + `dim` (dark) themes; `@import "tailwindcss"` + inline `@theme`; no `tailwind.config.js` |
 | **Charts** | ApexCharts | Keep familiar API, bundle only what's used; theme-aware via `theme:change` event |
 | **PWA** | vite-plugin-pwa + workbox-window | `registerType: 'prompt'` for user-controlled SW updates; `navigateFallback: '/200.html'` aligns with adapter-static |
-| **Build** | Vite 5.x | Fast dev server, optimized production builds |
+| **Build** | Vite 6.x | Fast dev server, optimized production builds |
 | **Linting** | ESLint v10 (flat config) + typescript-eslint + eslint-plugin-svelte | Catches a11y, navigation-resolve, each-key, immutable-reactive issues |
 | **Testing** | Vitest | Fast, native ESM support, works with TypeScript |
 | **E2E Testing** | Playwright | Cross-browser testing for critical flows |
@@ -409,7 +409,7 @@ export { TAX_RATES, BENCHMARK_RANGES } from './constants';
 
 **Key Dependencies**:
 - `@model-pear/calculator` (local package)
-- `svelte` 4.x + `@sveltejs/kit` 2.x + `@sveltejs/adapter-static`
+- `svelte` 5.x (runes) + `@sveltejs/kit` 2.x + `@sveltejs/adapter-static`
 - `tailwindcss` v4 + `@tailwindcss/postcss` + `daisyui` v5
 - `apexcharts`
 - `vite-plugin-pwa` + `workbox-window`

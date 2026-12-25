@@ -8,6 +8,7 @@
   import { onDestroy } from 'svelte';
   import ModalBackdrop from '$lib/components/ModalBackdrop.svelte';
   import { modalFocusTrap } from '$lib/utils/modalFocusTrap';
+  import { fromAction } from 'svelte/attachments';
   import {
     comparisonStore,
     savedOptions,
@@ -17,27 +18,33 @@
   } from '$lib/stores';
   import { formatCurrency } from '$lib/utils/formatters';
 
-  export let onCompare: () => void = () => {};
+  interface Props {
+    onCompare?: () => void;
+  }
 
-  let isExpanded = true;
-  let editingId: string | null = null;
-  let editName = '';
+  let { onCompare = () => {} }: Props = $props();
+
+  let isExpanded = $state(true);
+  let editingId: string | null = $state(null);
+  let editName = $state('');
 
   // DaisyUI <dialog> for the destructive "Clear All" confirmation.
   // Replaces the native confirm() which couldn't be styled and broke
   // the otherwise-DaisyUI overlay surface.
-  let confirmClearOpen = false;
-  let confirmDialog: HTMLDialogElement;
-  $: if (confirmDialog) {
-    if (confirmClearOpen && !confirmDialog.open) confirmDialog.showModal();
-    else if (!confirmClearOpen && confirmDialog.open) confirmDialog.close();
-  }
+  let confirmClearOpen = $state(false);
+  let confirmDialog = $state<HTMLDialogElement>();
+  $effect(() => {
+    if (confirmDialog) {
+      if (confirmClearOpen && !confirmDialog.open) confirmDialog.showModal();
+      else if (!confirmClearOpen && confirmDialog.open) confirmDialog.close();
+    }
+  });
 
   // Inline status surface for import results — replaces the two
   // native alert() calls. role="status" + aria-live announces to
   // screen readers; auto-clears after 4s.
-  let importStatus: 'idle' | 'success' | 'error' = 'idle';
-  let importMessage = '';
+  let importStatus: 'idle' | 'success' | 'error' = $state('idle');
+  let importMessage = $state('');
   let importStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
   function showImportStatus(level: 'success' | 'error', message: string): void {
@@ -137,7 +144,7 @@
 <div class="card">
   <button
     class="w-full p-4 flex items-center justify-between text-left"
-    on:click={() => (isExpanded = !isExpanded)}
+    onclick={() => (isExpanded = !isExpanded)}
   >
     <div class="flex items-center space-x-2">
       <span class="text-lg">📊</span>
@@ -167,7 +174,7 @@
             {#if $selectedCount > 0}
               <button
                 class="btn btn-ghost btn-sm"
-                on:click={() => comparisonStore.clearSelection()}
+                onclick={() => comparisonStore.clearSelection()}
               >
                 Clear
               </button>
@@ -175,7 +182,7 @@
             <button
               class="btn btn-primary text-sm py-1 px-3"
               disabled={!$canCompare}
-              on:click={handleCompare}
+              onclick={handleCompare}
             >
               Compare
             </button>
@@ -185,7 +192,7 @@
         <!-- Options list -->
         <div class="space-y-2 max-h-80 overflow-y-auto">
           {#each $savedOptions as option (option.id)}
-            {@const isSelected = $comparisonStore.selectedIds.includes(option.id)}
+            {const isSelected = $derived($comparisonStore.selectedIds.includes(option.id))}
             <div
               class="flex items-center p-3 rounded-lg border transition-colors {isSelected
                 ? 'border-primary/50 bg-primary/10'
@@ -195,7 +202,7 @@
               <input
                 type="checkbox"
                 checked={isSelected}
-                on:change={() => comparisonStore.toggleSelection(option.id)}
+                onchange={() => comparisonStore.toggleSelection(option.id)}
                 class="checkbox checkbox-primary checkbox-sm mr-3"
               />
 
@@ -205,14 +212,14 @@
                   <input
                     type="text"
                     bind:value={editName}
-                    on:keydown={handleKeydown}
-                    on:blur={saveEdit}
+                    onkeydown={handleKeydown}
+                    onblur={saveEdit}
                     class="input input-sm"
                   />
                 {:else}
                   <button
                     class="font-medium text-base-content truncate block text-left w-full tooltip"
-                    on:dblclick={() => startEdit(option)}
+                    ondblclick={() => startEdit(option)}
                     data-tip="Double-click to rename"
                   >
                     {option.name}
@@ -234,7 +241,7 @@
                   class="btn btn-ghost btn-sm btn-square tooltip"
                   data-tip="Rename"
                   aria-label="Rename"
-                  on:click={() => startEdit(option)}
+                  onclick={() => startEdit(option)}
                 >
                   ✏️
                 </button>
@@ -242,7 +249,7 @@
                   class="btn btn-ghost btn-sm btn-square hover:text-error tooltip"
                   data-tip="Delete"
                   aria-label="Delete"
-                  on:click={() => comparisonStore.delete(option.id)}
+                  onclick={() => comparisonStore.delete(option.id)}
                 >
                   🗑️
                 </button>
@@ -254,16 +261,16 @@
         <!-- Footer actions -->
         <div class="flex justify-between mt-4 pt-4 border-t border-base-300">
           <div class="flex space-x-2">
-            <button class="btn btn-ghost btn-sm" on:click={exportOptions}>
+            <button class="btn btn-ghost btn-sm" onclick={exportOptions}>
               Export
             </button>
-            <button class="btn btn-ghost btn-sm" on:click={importOptions}>
+            <button class="btn btn-ghost btn-sm" onclick={importOptions}>
               Import
             </button>
           </div>
           <button
             class="btn btn-ghost btn-sm text-error hover:text-error"
-            on:click={() => (confirmClearOpen = true)}
+            onclick={() => (confirmClearOpen = true)}
           >
             Clear All
           </button>
@@ -291,8 +298,8 @@
 <dialog
   bind:this={confirmDialog}
   class="modal"
-  use:modalFocusTrap
-  on:close={() => (confirmClearOpen = false)}
+  {@attach fromAction(modalFocusTrap)}
+  onclose={() => (confirmClearOpen = false)}
   aria-labelledby="confirm-clear-title"
 >
   <div class="modal-box">
@@ -301,10 +308,10 @@
       This permanently removes every option you've saved for comparison. You can't undo this.
     </p>
     <div class="modal-action">
-      <button class="btn btn-outline" on:click={() => (confirmClearOpen = false)}>Cancel</button>
+      <button class="btn btn-outline" onclick={() => (confirmClearOpen = false)}>Cancel</button>
       <button
         class="btn btn-error"
-        on:click={() => {
+        onclick={() => {
           comparisonStore.clearAll();
           confirmClearOpen = false;
         }}

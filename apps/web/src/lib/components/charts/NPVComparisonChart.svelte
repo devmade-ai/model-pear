@@ -3,15 +3,21 @@
   import { apexAxisFormat, formatCurrency } from '$lib/utils';
   import { themeRev, getThemeColor } from '$lib/theme';
 
-  export let developerNPV: number;
-  export let buyerNPV: number;
-  export let title = 'NPV Comparison';
-  export let height: number | string = 280;
+  interface Props {
+    developerNPV: number;
+    buyerNPV: number;
+    title?: string;
+    height?: number | string;
+  }
+
+  let {
+    developerNPV,
+    buyerNPV,
+    title = 'NPV Comparison',
+    height = 280
+  }: Props = $props();
 
   // Theme reactivity: see CashFlowChart.svelte for the pattern explanation.
-  let themeKey = 0;
-  $: themeKey = $themeRev;
-
   function makeOptions(_rev: number, _devNPV: number, _buyerNPV: number) {
     return {
     chart: { type: 'bar' as const, toolbar: { show: false } },
@@ -34,7 +40,7 @@
     series: [{ name: 'NPV', data: [developerNPV, buyerNPV] }],
   };
   }
-  $: options = makeOptions(themeKey, developerNPV, buyerNPV);
+  let options = $derived(makeOptions($themeRev, developerNPV, buyerNPV));
 </script>
 
 <div class="card p-4">

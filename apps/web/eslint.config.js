@@ -49,13 +49,6 @@ export default [
       // v8 + eslint-plugin-svelte v3. Fall back to svelte-eslint-parser's own
       // detection.
       '@typescript-eslint/no-unused-vars': 'off',
-      // Reactive `$:` blocks in Svelte 4 frequently use comma operators or
-      // trailing side-effect expressions this rule misreads.
-      '@typescript-eslint/no-unused-expressions': 'off',
-      // Svelte 4 idiom: `let X = init; $: X = derived;` — the initializer
-      // looks "useless" to ESLint but TypeScript needs the declaration before
-      // the reactive `$:` block hoists.
-      'no-useless-assignment': 'off',
     },
   },
 ];

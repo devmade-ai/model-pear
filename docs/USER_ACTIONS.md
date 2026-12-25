@@ -9,17 +9,17 @@ This file documents any manual steps that require user intervention. AI assistan
 
 ## Pending Actions
 
-### Approve build scripts (esbuild, svelte-preprocess)
+### Approve build scripts (esbuild)
 **Added**: April 28, 2026
 **Priority**: Low
-**Context**: pnpm v10 ignores postinstall build scripts by default for security. Two transitive dependencies — `esbuild@0.21.5` and `svelte-preprocess@5.1.4` — emit a warning on every `pnpm install` that their build scripts were skipped. Builds work fine in this state; the warning is cosmetic. To silence it, approve them once.
+**Context**: pnpm v10 ignores postinstall build scripts by default for security. pnpm may warn on `pnpm install` that the build script of the transitive dependency `esbuild` was skipped. Builds work fine in this state; the warning is cosmetic. To silence it, approve them once.
 
 #### Steps:
 1. From the repository root, run:
    ```
    pnpm approve-builds
    ```
-2. In the interactive list, select `esbuild` and `svelte-preprocess` (and any others you want to allow).
+2. In the interactive list, select `esbuild` (and any others you want to allow).
 3. Commit the resulting `package.json` change (an `onlyBuiltDependencies` entry is recorded there).
 
 #### Verification:

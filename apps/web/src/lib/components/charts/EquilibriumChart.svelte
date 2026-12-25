@@ -6,13 +6,25 @@
   import { themeRev, getThemeColor } from '$lib/theme';
   import { finiteOrNull, formatPercent } from '$lib/utils';
 
-  export let minimumPrice: number;
-  export let maximumPrice: number;
-  export let currentPrice: number;
-  export let suggestedPrice: number;
-  export let equilibriumExists: boolean;
-  export let isPercentage: boolean = false;
-  export let height: number = 200;
+  interface Props {
+    minimumPrice: number;
+    maximumPrice: number;
+    currentPrice: number;
+    suggestedPrice: number;
+    equilibriumExists: boolean;
+    isPercentage?: boolean;
+    height?: number;
+  }
+
+  let {
+    minimumPrice,
+    maximumPrice,
+    currentPrice,
+    suggestedPrice,
+    equilibriumExists,
+    isPercentage = false,
+    height = 200
+  }: Props = $props();
 
   function formatValue(value: number): string {
     if (!Number.isFinite(value)) return '—';
@@ -20,25 +32,22 @@
     return `R ${value.toLocaleString('en-ZA', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   }
 
-  $: minF = finiteOrNull(minimumPrice);
-  $: maxF = finiteOrNull(maximumPrice);
-  $: curF = finiteOrNull(currentPrice);
-  $: sugF = finiteOrNull(suggestedPrice);
+  let minF = $derived(finiteOrNull(minimumPrice));
+  let maxF = $derived(finiteOrNull(maximumPrice));
+  let curF = $derived(finiteOrNull(currentPrice));
+  let sugF = $derived(finiteOrNull(suggestedPrice));
 
-  $: chartReady =
-    minF !== null && maxF !== null && curF !== null && sugF !== null;
+  let chartReady =
+    $derived(minF !== null && maxF !== null && curF !== null && sugF !== null);
 
-  $: chartMin =
-    chartReady && minF !== null && maxF !== null && curF !== null
+  let chartMin =
+    $derived(chartReady && minF !== null && maxF !== null && curF !== null
       ? Math.max(0, Math.min(minF, maxF, curF) * 0.8)
-      : 0;
-  $: chartMax =
-    chartReady && minF !== null && maxF !== null && curF !== null
+      : 0);
+  let chartMax =
+    $derived(chartReady && minF !== null && maxF !== null && curF !== null
       ? Math.max(minF, maxF, curF, 1) * 1.2
-      : 1;
-
-  let themeKey = 0;
-  $: themeKey = $themeRev;
+      : 1);
 
   function makeOptions(_rev: number, ready: boolean): ApexCharts.ApexOptions | null {
     if (!ready || minF === null || maxF === null || curF === null || sugF === null) return null;
@@ -135,7 +144,7 @@
     } as unknown as ApexCharts.ApexOptions);
   }
 
-  $: options = makeOptions(themeKey, chartReady);
+  let options = $derived(makeOptions($themeRev, chartReady));
 </script>
 
 <div class="w-full min-w-0 max-w-full">

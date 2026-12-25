@@ -21,9 +21,10 @@
   import { lockBodyScroll, unlockBodyScroll } from '$lib/utils/bodyScrollLock';
   import ModalBackdrop from '$lib/components/ModalBackdrop.svelte';
   import { modalFocusTrap } from '$lib/utils/modalFocusTrap';
+  import { fromAction } from 'svelte/attachments';
 
-  let info: InstallInstruction | null = null;
-  let dialogEl: HTMLDialogElement;
+  let info: InstallInstruction | null = $state(null);
+  let dialogEl = $state<HTMLDialogElement>();
   let scrollLocked = false;
 
   function open(next: InstallInstruction): void {
@@ -75,8 +76,8 @@
 <dialog
   bind:this={dialogEl}
   class="modal"
-  use:modalFocusTrap
-  on:close={handleClose}
+  {@attach fromAction(modalFocusTrap)}
+  onclose={handleClose}
   aria-labelledby="install-modal-title"
 >
   {#if info}
@@ -87,7 +88,7 @@
           type="button"
           class="btn btn-ghost btn-sm btn-square"
           aria-label="Close"
-          on:click={closeFromButton}
+          onclick={closeFromButton}
         >
           <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -123,7 +124,7 @@
         <button
           type="button"
           class="btn btn-primary btn-sm"
-          on:click={closeFromButton}
+          onclick={closeFromButton}
         >Got it</button>
       </div>
     </div>

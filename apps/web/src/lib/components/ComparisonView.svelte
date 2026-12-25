@@ -12,11 +12,12 @@
   import { onMount } from 'svelte';
   import ModalBackdrop from '$lib/components/ModalBackdrop.svelte';
   import { modalFocusTrap } from '$lib/utils/modalFocusTrap';
+  import { fromAction } from 'svelte/attachments';
   import { selectedOptions, comparisonStore } from '$lib/stores';
   import type { SavedOption } from '$lib/stores';
   import { formatCurrency, formatPercent } from '$lib/utils/formatters';
 
-  let dialogEl: HTMLDialogElement;
+  let dialogEl = $state<HTMLDialogElement>();
 
   onMount(() => {
     // Component is mounted only while $isComparing — open the dialog
@@ -201,7 +202,7 @@
     wins: string[];
   }
 
-  $: optionSummaries = $selectedOptions.map((option, i) => {
+  let optionSummaries = $derived($selectedOptions.map((option, i) => {
     const wins: string[] = [];
 
     // Check each metric with higherIsBetter defined
@@ -226,7 +227,7 @@
     }
 
     return { name: option.name, wins };
-  }) as OptionSummary[];
+  }) as OptionSummary[]);
 
   // Generate summary text for an option
   function getSummaryText(summary: OptionSummary): string {
@@ -240,8 +241,8 @@
 <dialog
   bind:this={dialogEl}
   class="modal"
-  use:modalFocusTrap
-  on:close={close}
+  {@attach fromAction(modalFocusTrap)}
+  onclose={close}
   aria-label="Comparison view"
 >
   <!--
@@ -258,7 +259,7 @@
         <h2 class="text-xl font-bold text-base-content">Comparison View</h2>
         <span class="text-sm text-base-content/70">({$selectedOptions.length} options)</span>
       </div>
-      <button class="btn btn-ghost btn-sm btn-square tooltip tooltip-left" on:click={close} data-tip="Close" aria-label="Close"> ✕ </button>
+      <button class="btn btn-ghost btn-sm btn-square tooltip tooltip-left" onclick={close} data-tip="Close" aria-label="Close"> ✕ </button>
     </div>
 
     <!-- Summary Section -->
@@ -311,16 +312,15 @@
 
             <!-- Section rows -->
             {#each rows as row (row.label)}
-              {@const values = $selectedOptions.map((o) => row.getValue(o))}
+              {const values = $derived($selectedOptions.map((o) => row.getValue(o)))}
               <tr class="border-b border-base-300/50 hover:bg-base-200/50">
                 <td class="p-3 text-sm text-base-content/70">{row.label}</td>
                 {#each $selectedOptions as option, i (option.id)}
-                  {@const diff = getDiff(values, i)}
-                  {@const isBest =
-                    row.higherIsBetter !== undefined &&
+                  {const diff = $derived(getDiff(values, i))}
+                  {const isBest = $derived(row.higherIsBetter !== undefined &&
                     ((row.higherIsBetter && values[i] === Math.max(...values)) ||
                       (!row.higherIsBetter && values[i] === Math.min(...values))) &&
-                    values.filter(v => v === values[i]).length === 1}
+                    values.filter(v => v === values[i]).length === 1)}
                   <td
                     class="p-3 text-center tabular-nums {isBest
                       ? 'bg-success/10 font-semibold text-success'
@@ -354,7 +354,7 @@
           <tr class="border-b border-base-300/50">
             <td class="p-3 text-sm text-base-content/70">Risk Level</td>
             {#each $selectedOptions as option (option.id)}
-              {@const level = option.result.transferPricing.riskLevel}
+              {const level = $derived(option.result.transferPricing.riskLevel)}
               <td class="p-3 text-center">
                 <span
                   class="badge badge-soft badge-sm {level === 'low'
@@ -383,14 +383,14 @@
     <!-- Footer -->
     <div class="p-4 border-t border-base-300 bg-base-200 flex justify-between">
       <div class="flex space-x-2">
-        <button class="btn btn-outline no-print tooltip" on:click={exportToCSV} data-tip="Export as CSV">
+        <button class="btn btn-outline no-print tooltip" onclick={exportToCSV} data-tip="Export as CSV">
           Export CSV
         </button>
-        <button class="btn btn-outline no-print tooltip" on:click={() => window.print()} data-tip="Print or save as PDF">
+        <button class="btn btn-outline no-print tooltip" onclick={() => window.print()} data-tip="Print or save as PDF">
           Print / PDF
         </button>
       </div>
-      <button class="btn btn-primary no-print" on:click={close}> Close </button>
+      <button class="btn btn-primary no-print" onclick={close}> Close </button>
     </div>
   </div>
   <ModalBackdrop />

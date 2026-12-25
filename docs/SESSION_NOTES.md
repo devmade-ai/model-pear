@@ -1,6 +1,4 @@
 # Session notes
 
-- **Done:** Modal Tab trap fix — `ModalBackdrop.svelte` (non-focusable click-to-close) + `modalFocusTrap` action on all DaisyUI `<dialog class="modal">` instances (Save Option, Clear All, Install, Comparison view). Unit + Playwright tab-cycle tests added.
-- **Branch:** `devmade/modal-focus-trap-308f`
-- **Verify:** `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`, Playwright `modal-focus.spec.ts` (8 tests).
-- **Review follow-up (PR134):** svelte-check `disabled` fix, explicit outside-modal-box Tab handling, print CSS comment, e2e backdrop/Escape/empty-name cycles.
+- **Branch:** `devmade/vite-security-upgrade` — Vite 6 (CVE-2026-140097) + Svelte 5 runes migration. No PR yet: a reviewer checks the HEAD SHA first.
+- **Verify:** `pnpm build` before `pnpm test` (the precache tests skip without `build/`), and `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` for the browser suite.

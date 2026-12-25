@@ -13,22 +13,36 @@
    * @prop hint - Optional hint text below input
    * @prop benchmark - Industry standard label (displayed as badge)
    */
-  import { createEventDispatcher } from 'svelte';
+  interface Props {
+    id: string;
+    label: string;
+    value: string | number;
+    type?: 'text' | 'number' | 'select';
+    options?: Array<{ value: string; label: string }>;
+    min?: number | undefined;
+    max?: number | undefined;
+    step?: number | undefined;
+    hint?: string;
+    benchmark?: string;
+    /** Plain-language validation message (no silent clamping). */
+    error?: string;
+    onchange?: (change: { field: string; value: string | number }) => void;
+  }
 
-  export let id: string;
-  export let label: string;
-  export let value: string | number;
-  export let type: 'text' | 'number' | 'select' = 'text';
-  export let options: Array<{ value: string; label: string }> = [];
-  export let min: number | undefined = undefined;
-  export let max: number | undefined = undefined;
-  export let step: number | undefined = undefined;
-  export let hint: string = '';
-  export let benchmark: string = '';
-  /** Plain-language validation message (no silent clamping). */
-  export let error: string = '';
-
-  const dispatch = createEventDispatcher<{ change: { field: string; value: string | number } }>();
+  let {
+    id,
+    label,
+    value,
+    type = 'text',
+    options = [],
+    min = undefined,
+    max = undefined,
+    step = undefined,
+    hint = '',
+    benchmark = '',
+    error = '',
+    onchange
+  }: Props = $props();
 
   // Requirement: preserve empty field while user clears and retypes.
   // Approach: emit '' for empty number inputs instead of coercing to 0.
@@ -40,7 +54,7 @@
     } else {
       newValue = target.value;
     }
-    dispatch('change', { field: id, value: newValue });
+    onchange?.({ field: id, value: newValue });
   }
 </script>
 
@@ -60,7 +74,7 @@
     <select
       {id}
       {value}
-      on:change={handleInput}
+      onchange={handleInput}
       class="select"
       aria-describedby={hint ? `${id}-hint` : undefined}
     >
@@ -76,7 +90,7 @@
       {min}
       {max}
       {step}
-      on:input={handleInput}
+      oninput={handleInput}
       class="input tabular-nums"
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
@@ -86,7 +100,7 @@
       {id}
       type="text"
       {value}
-      on:input={handleInput}
+      oninput={handleInput}
       class="input"
       aria-describedby={hint ? `${id}-hint` : undefined}
     />

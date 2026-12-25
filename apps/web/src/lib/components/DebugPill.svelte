@@ -12,7 +12,7 @@
   Mobile freeze guard: the log tab caps rendered entries to
     MAX_VISIBLE_ENTRIES (50) regardless of buffer size; the full 200-
     entry buffer is preserved for Copy / report. This stops the
-    afterUpdate scrollHeight read from forcing a multi-second layout
+    auto-scroll scrollHeight read from forcing a multi-second layout
     pass on touch devices.
   Touch-tooltip guard: a scoped @media rule disables DaisyUI
     `.tooltip` pseudo elements on coarse-pointer devices for elements
@@ -24,10 +24,10 @@
     safeStringify.ts (if no other consumer), clipboardUtils.ts, and
     the #debug-root + inline boot scripts in app.html (see
     SESSION_NOTES.md "Removal note").
-  Source: gp-props DEBUG_SYSTEM.md pattern, adapted for Svelte 4.
+  Source: gp-props DEBUG_SYSTEM.md pattern, adapted for Svelte 5.
 -->
 <script lang="ts">
-  import { onMount, onDestroy, afterUpdate } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import type { DebugEntry, DebugSeverity } from '$lib/debugLog';
   import {
     debugAdd,
@@ -42,14 +42,14 @@
   import { safeStringify } from '$lib/utils/safeStringify';
 
   // --- State ---
-  let expanded = false;
-  let activeTab: 'log' | 'env' | 'pwa' = 'log';
-  let entries: DebugEntry[] = [];
-  let copyStatus: 'idle' | 'copied' | 'failed' = 'idle';
-  let logContainer: HTMLDivElement | null = null;
+  let expanded = $state(false);
+  let activeTab: 'log' | 'env' | 'pwa' = $state('log');
+  let entries = $state.raw<DebugEntry[]>([]);
+  let copyStatus: 'idle' | 'copied' | 'failed' = $state('idle');
+  let logContainer = $state<HTMLDivElement | null>(null);
   // Visible textarea fallback for mobile browsers where clipboard API fails entirely.
   // Shows report text with auto-select so users can manually copy.
-  let copyFallbackText = '';
+  let copyFallbackText = $state('');
 
   // PWA diagnostics
   interface DiagnosticResult {
@@ -57,13 +57,13 @@
     status: 'pass' | 'fail' | 'warn' | 'running';
     detail: string;
   }
-  let diagnostics: DiagnosticResult[] = [];
+  let diagnostics = $state.raw<DiagnosticResult[]>([]);
   let diagnosticRunId = 0;
 
   // Counts for badge display — run on the full buffer so the closed pill
   // always shows true totals, not just what's visible in the panel.
-  $: errorCount = entries.filter((e) => e.severity === 'error').length;
-  $: warnCount = entries.filter((e) => e.severity === 'warn').length;
+  let errorCount = $derived(entries.filter((e) => e.severity === 'error').length);
+  let warnCount = $derived(entries.filter((e) => e.severity === 'warn').length);
 
   // Render only the most recent N entries in the log tab.
   // Requirement: opening the panel must not freeze the tab on mobile.
@@ -81,17 +81,16 @@
   //   - Lower MAX_ENTRIES from 200 to 50: rejected, would lose history
   //     in copy/report exports which are the diagnostic deliverable.
   const MAX_VISIBLE_ENTRIES = 50;
-  $: visibleEntries = entries.length > MAX_VISIBLE_ENTRIES
+  let visibleEntries = $derived(entries.length > MAX_VISIBLE_ENTRIES
     ? entries.slice(-MAX_VISIBLE_ENTRIES)
-    : entries;
-  $: hiddenEntryCount = Math.max(0, entries.length - visibleEntries.length);
+    : entries);
+  let hiddenEntryCount = $derived(Math.max(0, entries.length - visibleEntries.length));
 
-  // Auto-scroll log to bottom after every component update.
+  // Auto-scroll log to bottom when entries or the visible tab change.
   // Requirement: pin the log view to the latest entry so users see new logs.
-  // Approach: afterUpdate runs once per render cycle, AFTER Svelte has
-  //   flushed DOM updates — so scrollHeight reflects the just-rendered
-  //   content. No tick() / microtask scheduling needed.
-  afterUpdate(() => {
+  // Approach: $effect runs after Svelte has flushed DOM updates, so
+  //   scrollHeight reflects the just-rendered content.
+  $effect(() => {
     if (activeTab === 'log' && logContainer && entries.length) {
       logContainer.scrollTop = logContainer.scrollHeight;
     }
@@ -288,7 +287,7 @@
 <!-- Collapsed pill -->
 {#if !expanded}
   <button
-    on:click={toggleExpanded}
+    onclick={toggleExpanded}
     type="button"
     aria-label="Open debug panel"
     data-tip="Open debug panel"
@@ -318,7 +317,7 @@
       </div>
       <div class="flex items-center gap-1">
         <button
-          on:click={handleCopy}
+          onclick={handleCopy}
           type="button"
           aria-label="Copy debug report to clipboard"
           data-tip="Copy debug report to clipboard"
@@ -327,14 +326,14 @@
           {copyStatus === 'copied' ? 'Copied!' : copyStatus === 'failed' ? 'Failed' : 'Copy'}
         </button>
         <button
-          on:click={handleClear}
+          onclick={handleClear}
           type="button"
           aria-label="Clear all log entries"
           data-tip="Clear all log entries"
           class="btn btn-xs font-mono tooltip tooltip-bottom"
         >Clear</button>
         <button
-          on:click={toggleExpanded}
+          onclick={toggleExpanded}
           type="button"
           aria-label="Close debug panel"
           data-tip="Close debug panel"
@@ -349,13 +348,13 @@
         <div class="flex justify-between items-center mb-1">
           <span class="text-warning text-[11px]">Copy failed — select text below and copy manually</span>
           <button
-            on:click={() => { copyFallbackText = ''; copyStatus = 'idle'; }}
+            onclick={() => { copyFallbackText = ''; copyStatus = 'idle'; }}
             class="btn btn-xs btn-ghost font-mono"
           >Dismiss</button>
         </div>
         <textarea
           readonly
-          on:focus={(e) => { e.currentTarget.select(); }}
+          onfocus={(e) => { e.currentTarget.select(); }}
           class="textarea textarea-xs font-mono w-full h-20 resize-none"
         >{copyFallbackText}</textarea>
       </div>
@@ -372,7 +371,7 @@
           aria-controls={`debug-tabpanel-${tab.key}`}
           class="tab font-mono text-xs flex-1 {activeTab === tab.key ? 'tab-active' : ''}"
           aria-selected={activeTab === tab.key}
-          on:click={() => {
+          onclick={() => {
             activeTab = tab.key;
             if (tab.key === 'pwa') runDiagnostics();
           }}
@@ -442,7 +441,7 @@
           class="px-3 py-2"
         >
           <button
-            on:click={runDiagnostics}
+            onclick={runDiagnostics}
             class="btn btn-xs font-mono mb-2"
           >Re-run diagnostics</button>
           {#if diagnostics.length === 0}

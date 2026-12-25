@@ -10,7 +10,11 @@
   import ResultSection from './ResultSection.svelte';
   import { formatCurrency } from '$lib/utils/formatters';
 
-  export let buyer: BuyerPerspective;
+  interface Props {
+    buyer: BuyerPerspective;
+  }
+
+  let { buyer }: Props = $props();
 </script>
 
 <ResultPanel icon="🏢" title="Buyer Perspective" badge="Client">

@@ -21,124 +21,51 @@
     { id: 'marketplace', name: 'Marketplace', icon: '🛒', description: 'Commission model' }
   ];
 
-  let selectedModel = 'subscription';
-
-  // Derived: selected model metadata for print heading
-  $: selectedModelInfo = models.find(m => m.id === selectedModel);
+  let selectedModel = $state('subscription');
 
   // Subscription inputs (number | '' preserves clearing/retyping)
-  let sub_monthlyPrice: number | '' = 500;
-  let sub_customers: number | '' = 100;
-  let sub_costToServe: number | '' = 150;
-  let sub_desiredMargin: number | '' = 70;
-  let sub_buyerValue: number | '' = 5000;
+  let sub_monthlyPrice: number | '' = $state(500);
+  let sub_customers: number | '' = $state(100);
+  let sub_costToServe: number | '' = $state(150);
+  let sub_desiredMargin: number | '' = $state(70);
+  let sub_buyerValue: number | '' = $state(5000);
 
   // Usage-based inputs
-  let usage_pricePerUnit: number | '' = 2.0;
-  let usage_monthlyUnits: number | '' = 10000;
-  let usage_costPerUnit: number | '' = 0.5;
-  let usage_desiredMargin: number | '' = 75;
-  let usage_buyerValuePerUnit: number | '' = 10.0;
+  let usage_pricePerUnit: number | '' = $state(2.0);
+  let usage_monthlyUnits: number | '' = $state(10000);
+  let usage_costPerUnit: number | '' = $state(0.5);
+  let usage_desiredMargin: number | '' = $state(75);
+  let usage_buyerValuePerUnit: number | '' = $state(10.0);
 
   // Per-seat inputs
-  let seat_pricePerSeat: number | '' = 250;
-  let seat_seats: number | '' = 25;
-  let seat_costPerSeat: number | '' = 70;
-  let seat_desiredMargin: number | '' = 72;
-  let seat_valuePerSeat: number | '' = 2000;
+  let seat_pricePerSeat: number | '' = $state(250);
+  let seat_seats: number | '' = $state(25);
+  let seat_costPerSeat: number | '' = $state(70);
+  let seat_desiredMargin: number | '' = $state(72);
+  let seat_valuePerSeat: number | '' = $state(2000);
 
   // One-time inputs
-  let onetime_licensePrice: number | '' = 5000;
-  let onetime_maintenanceFee: number | '' = 20;
-  let onetime_maintenanceAttach: number | '' = 60;
-  let onetime_existingCustomers: number | '' = 30;
-  let onetime_costToDeliver: number | '' = 1500;
-  let onetime_monthlySupportCost: number | '' = 50;
-  let onetime_desiredMargin: number | '' = 70;
-  let onetime_buyerValuePerYear: number | '' = 15000;
+  let onetime_licensePrice: number | '' = $state(5000);
+  let onetime_maintenanceFee: number | '' = $state(20);
+  let onetime_maintenanceAttach: number | '' = $state(60);
+  let onetime_existingCustomers: number | '' = $state(30);
+  let onetime_costToDeliver: number | '' = $state(1500);
+  let onetime_monthlySupportCost: number | '' = $state(50);
+  let onetime_desiredMargin: number | '' = $state(70);
+  let onetime_buyerValuePerYear: number | '' = $state(15000);
 
   // Marketplace inputs
-  let market_commissionRate: number | '' = 10;
-  let market_avgTransactionValue: number | '' = 500;
-  let market_monthlyTransactions: number | '' = 200;
-  let market_activeSellers: number | '' = 20;
-  let market_costPerTransaction: number | '' = 15;
-  let market_desiredMargin: number | '' = 70;
-  let market_sellerValuePerTransaction: number | '' = 150;
+  let market_commissionRate: number | '' = $state(10);
+  let market_avgTransactionValue: number | '' = $state(500);
+  let market_monthlyTransactions: number | '' = $state(200);
+  let market_activeSellers: number | '' = $state(20);
+  let market_costPerTransaction: number | '' = $state(15);
+  let market_desiredMargin: number | '' = $state(70);
+  let market_sellerValuePerTransaction: number | '' = $state(150);
 
-  // Requirement: Recalculate pricing results reactively when any input changes.
-  // Approach: List all reactive dependencies explicitly in the $: declaration
-  //   so Svelte's compiler tracks them. The function itself reads from closure
-  //   variables, but Svelte needs them in the call expression to trigger reactivity.
-  // List every pricing input in the deps so Svelte re-runs validation on edit
-  // (same pattern as calculateResults below — closure-only reads are not tracked).
-  $: pricingFieldDefs = buildPricingFieldDefs(
-    selectedModel as PricingModelId,
-    sub_monthlyPrice,
-    sub_customers,
-    sub_costToServe,
-    sub_desiredMargin,
-    sub_buyerValue,
-    usage_pricePerUnit,
-    usage_monthlyUnits,
-    usage_costPerUnit,
-    usage_desiredMargin,
-    usage_buyerValuePerUnit,
-    seat_pricePerSeat,
-    seat_seats,
-    seat_costPerSeat,
-    seat_desiredMargin,
-    seat_valuePerSeat,
-    onetime_licensePrice,
-    onetime_maintenanceFee,
-    onetime_maintenanceAttach,
-    onetime_existingCustomers,
-    onetime_costToDeliver,
-    onetime_monthlySupportCost,
-    onetime_desiredMargin,
-    onetime_buyerValuePerYear,
-    market_commissionRate,
-    market_avgTransactionValue,
-    market_monthlyTransactions,
-    market_activeSellers,
-    market_costPerTransaction,
-    market_desiredMargin,
-    market_sellerValuePerTransaction
-  );
-  $: pricingInputIssues = validatePricingModel(selectedModel as PricingModelId, pricingFieldDefs);
-  $: pricingInputsValid = pricingInputIssues.length === 0;
 
-  $: currentPriceForChart =
-    selectedModel === 'subscription'
-      ? num(sub_monthlyPrice)
-      : selectedModel === 'usage-based'
-        ? num(usage_pricePerUnit)
-        : selectedModel === 'per-seat'
-          ? num(seat_pricePerSeat)
-          : selectedModel === 'one-time'
-            ? num(onetime_licensePrice)
-            : num(market_commissionRate);
 
-  $: showEquilibriumChart =
-    pricingInputsValid &&
-    results &&
-    chartFiniteProps({
-      minimumPrice: results.minimumPrice,
-      maximumPrice: results.maximumPrice,
-      currentPrice: currentPriceForChart,
-      suggestedPrice: results.suggestedPrice,
-    });
 
-  $: results = calculateResults(
-    selectedModel,
-    sub_monthlyPrice, sub_customers, sub_costToServe, sub_desiredMargin, sub_buyerValue,
-    usage_pricePerUnit, usage_monthlyUnits, usage_costPerUnit, usage_desiredMargin, usage_buyerValuePerUnit,
-    seat_pricePerSeat, seat_seats, seat_costPerSeat, seat_desiredMargin, seat_valuePerSeat,
-    onetime_licensePrice, onetime_maintenanceFee, onetime_maintenanceAttach, onetime_existingCustomers,
-    onetime_costToDeliver, onetime_monthlySupportCost, onetime_desiredMargin, onetime_buyerValuePerYear,
-    market_commissionRate, market_avgTransactionValue, market_monthlyTransactions, market_activeSellers,
-    market_costPerTransaction, market_desiredMargin, market_sellerValuePerTransaction
-  );
 
   function num(v: number | ''): number {
     return parseFiniteNumber(v) ?? 0;
@@ -445,6 +372,73 @@
 
     return null;
   }
+  // Derived: selected model metadata for print heading
+  let selectedModelInfo = $derived(models.find(m => m.id === selectedModel));
+  // Requirement: Recalculate pricing results and validation when any input changes.
+  let pricingFieldDefs = $derived(buildPricingFieldDefs(
+    selectedModel as PricingModelId,
+    sub_monthlyPrice,
+    sub_customers,
+    sub_costToServe,
+    sub_desiredMargin,
+    sub_buyerValue,
+    usage_pricePerUnit,
+    usage_monthlyUnits,
+    usage_costPerUnit,
+    usage_desiredMargin,
+    usage_buyerValuePerUnit,
+    seat_pricePerSeat,
+    seat_seats,
+    seat_costPerSeat,
+    seat_desiredMargin,
+    seat_valuePerSeat,
+    onetime_licensePrice,
+    onetime_maintenanceFee,
+    onetime_maintenanceAttach,
+    onetime_existingCustomers,
+    onetime_costToDeliver,
+    onetime_monthlySupportCost,
+    onetime_desiredMargin,
+    onetime_buyerValuePerYear,
+    market_commissionRate,
+    market_avgTransactionValue,
+    market_monthlyTransactions,
+    market_activeSellers,
+    market_costPerTransaction,
+    market_desiredMargin,
+    market_sellerValuePerTransaction
+  ));
+  let pricingInputIssues = $derived(validatePricingModel(selectedModel as PricingModelId, pricingFieldDefs));
+  let pricingInputsValid = $derived(pricingInputIssues.length === 0);
+  let currentPriceForChart =
+    $derived(selectedModel === 'subscription'
+      ? num(sub_monthlyPrice)
+      : selectedModel === 'usage-based'
+        ? num(usage_pricePerUnit)
+        : selectedModel === 'per-seat'
+          ? num(seat_pricePerSeat)
+          : selectedModel === 'one-time'
+            ? num(onetime_licensePrice)
+            : num(market_commissionRate));
+  let results = $derived(calculateResults(
+    selectedModel,
+    sub_monthlyPrice, sub_customers, sub_costToServe, sub_desiredMargin, sub_buyerValue,
+    usage_pricePerUnit, usage_monthlyUnits, usage_costPerUnit, usage_desiredMargin, usage_buyerValuePerUnit,
+    seat_pricePerSeat, seat_seats, seat_costPerSeat, seat_desiredMargin, seat_valuePerSeat,
+    onetime_licensePrice, onetime_maintenanceFee, onetime_maintenanceAttach, onetime_existingCustomers,
+    onetime_costToDeliver, onetime_monthlySupportCost, onetime_desiredMargin, onetime_buyerValuePerYear,
+    market_commissionRate, market_avgTransactionValue, market_monthlyTransactions, market_activeSellers,
+    market_costPerTransaction, market_desiredMargin, market_sellerValuePerTransaction
+  ));
+  let showEquilibriumChart =
+    $derived(pricingInputsValid &&
+    results &&
+    chartFiniteProps({
+      minimumPrice: results.minimumPrice,
+      maximumPrice: results.maximumPrice,
+      currentPrice: currentPriceForChart,
+      suggestedPrice: results.suggestedPrice,
+    }));
 </script>
 
 <SeoHead page={PAGES.pricing} />
@@ -477,7 +471,7 @@
           class="card flex-shrink-0 w-28 sm:w-auto p-3 sm:p-4 border-2 transition-all text-left touch-manipulation {selectedModel === model.id
             ? 'border-primary bg-primary/10'
             : 'border-base-300 hover:border-secondary active:bg-base-200'}"
-          on:click={() => selectedModel = model.id}
+          onclick={() => selectedModel = model.id}
         >
           <div class="text-xl sm:text-2xl mb-1 sm:mb-2">{model.icon}</div>
           <div class="font-medium text-xs sm:text-sm text-base-content leading-tight">{model.name}</div>
@@ -778,7 +772,7 @@
                Approach: window.print() — zero dependencies, leverages existing @media print CSS in app.css.
                Alternative considered: pdf-lib — rejected because content is text/tables (not canvas),
                so the browser print engine handles it well without extra bundle size. -->
-          <button class="btn btn-outline text-sm no-print tooltip tooltip-bottom" on:click={() => window.print()} data-tip="Save this page as a PDF using your browser's print dialog">
+          <button class="btn btn-outline text-sm no-print tooltip tooltip-bottom" onclick={() => window.print()} data-tip="Save this page as a PDF using your browser's print dialog">
             Save as PDF
           </button>
         </div>

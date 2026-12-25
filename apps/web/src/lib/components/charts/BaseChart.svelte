@@ -3,11 +3,15 @@
   import type ApexCharts from 'apexcharts';
   import { isDark } from '$lib/theme';
 
-  export let options: ApexCharts.ApexOptions;
-  export let height: number | string = 350;
+  interface Props {
+    options: ApexCharts.ApexOptions;
+    height?: number | string;
+  }
 
-  let chartElement: HTMLDivElement;
-  let chart: ApexCharts | null = null;
+  let { options, height = 350 }: Props = $props();
+
+  let chartElement = $state<HTMLDivElement>()!;
+  let chart = $state.raw<ApexCharts | null>(null);
   let syncChartWidth: (() => void) | null = null;
   let cleanupThemeListener: (() => void) | null = null;
   let cleanupMotionListener: (() => void) | null = null;
@@ -99,10 +103,12 @@
   // Update chart when caller passes new options (data changes, axis tweaks, etc.).
   // updateOptions merges incrementally — it doesn't touch theme.mode unless
   // the new options explicitly include `theme`, so the active theme is preserved.
-  $: if (chart && options) {
-    chart.updateOptions(options);
-    syncChartWidth?.();
-  }
+  $effect(() => {
+    if (chart && options) {
+      chart.updateOptions(options);
+      syncChartWidth?.();
+    }
+  });
 </script>
 
 <!-- Requirement: chart width synced to clientWidth — parent chain uses min-w-0 (not overflow clip). -->

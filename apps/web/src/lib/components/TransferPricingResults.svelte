@@ -11,9 +11,14 @@
   import ResultSection from './ResultSection.svelte';
   import { formatPercent, getRiskBadgeClass } from '$lib/utils/formatters';
 
-  export let transferPricing: TransferPricingAssessment;
-  /** When true, renders without ResultPanel wrapper (for use inside existing cards) */
-  export let minimal: boolean = false;
+  
+  interface Props {
+    transferPricing: TransferPricingAssessment;
+    /** When true, renders without ResultPanel wrapper (for use inside existing cards) */
+    minimal?: boolean;
+  }
+
+  let { transferPricing, minimal = false }: Props = $props();
 </script>
 
 {#if minimal}

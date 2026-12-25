@@ -19,5 +19,5 @@
   class="modal-backdrop"
   aria-hidden="true"
   data-testid="modal-backdrop"
-  on:click={closeOnBackdropClick}
+  onclick={closeOnBackdropClick}
 ></div>

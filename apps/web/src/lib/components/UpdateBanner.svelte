@@ -18,13 +18,13 @@
    */
   import { onMount, onDestroy } from 'svelte';
 
-  let visible = false;
+  let visible = $state(false);
   // States during/after the update click. `busy` disables the buttons +
   // shows "Updating…" while the SW is taking over. `errorMsg` surfaces a
   // human-readable failure when applyUpdate rejects or the controllerchange
   // never fires within the timeout window.
-  let busy = false;
-  let errorMsg: string | null = null;
+  let busy = $state(false);
+  let errorMsg: string | null = $state(null);
 
   /** Max time to wait for controllerchange after applyUpdate resolves.
       If this elapses without a reload, the SW download likely failed
@@ -95,7 +95,7 @@
   }
 
   onMount(() => {
-    // onMount only runs on the client per Svelte 4 lifecycle, but the
+    // onMount only runs on the client per the Svelte lifecycle, but the
     // `typeof window` guard is belt-and-braces against future SSR
     // changes.
     if (typeof window === 'undefined') return;
@@ -103,7 +103,7 @@
   });
 
   onDestroy(() => {
-    // onDestroy DOES run during SSR teardown (Svelte 4 calls it after
+    // onDestroy DOES run during SSR teardown (Svelte calls it after
     // the SSR render to clean up). Without this guard, accessing window
     // here throws ReferenceError on the server and the entire route
     // 500s.
@@ -153,7 +153,7 @@
           type="button"
           class="btn btn-primary btn-sm"
           disabled={busy}
-          on:click={update}
+          onclick={update}
         >
           {#if busy}
             <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
@@ -168,7 +168,7 @@
           type="button"
           class="btn btn-ghost btn-sm"
           disabled={busy}
-          on:click={later}
+          onclick={later}
         >Later</button>
       </div>
     </div>

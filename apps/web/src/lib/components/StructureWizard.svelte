@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import {
     DECISION_FACTORS,
     QUESTION_ORDER,
@@ -12,33 +11,35 @@
     type ModelRecommendation,
   } from '$lib/config/wizard';
 
-  const dispatch = createEventDispatcher<{
-    select: { modelId: ModelId; variantId?: string };
-    skip: void;
-  }>();
+  interface Props {
+    onselect?: (selection: { modelId: ModelId; variantId?: string }) => void;
+    onskip?: () => void;
+  }
+
+  let { onselect, onskip }: Props = $props();
 
   // Wizard state
-  let answers: Record<string, string> = {};
-  let isComplete = false;
-  let selectedVariantPreference: string = '';
-  let currentQuestionIndex = 0;
+  let answers: Record<string, string> = $state({});
+  let isComplete = $state(false);
+  let selectedVariantPreference: string = $state('');
+  let currentQuestionIndex = $state(0);
 
   // Derived state
-  $: answeredCount = Object.keys(answers).length;
+  let answeredCount = $derived(Object.keys(answers).length);
   // QUESTION_ORDER is a const import; once defined, it can't change.
   const totalQuestions = QUESTION_ORDER.length;
-  $: progress = Math.round((answeredCount / totalQuestions) * 100);
-  $: allAnswered = answeredCount === totalQuestions;
-  $: recommendations = answeredCount > 0 ? getModelRecommendations(answers) : [];
-  $: topRecommendation = recommendations[0];
+  let progress = $derived(Math.round((answeredCount / totalQuestions) * 100));
+  let allAnswered = $derived(answeredCount === totalQuestions);
+  let recommendations = $derived(answeredCount > 0 ? getModelRecommendations(answers) : []);
+  let topRecommendation = $derived(recommendations[0]);
 
   // Current question
-  $: currentFactorId = QUESTION_ORDER[currentQuestionIndex];
-  $: currentQuestion = DECISION_FACTORS[currentFactorId];
-  $: currentAnswer = answers[currentFactorId];
-  $: canGoBack = currentQuestionIndex > 0;
-  $: canGoNext = currentAnswer !== undefined;
-  $: isLastQuestion = currentQuestionIndex === totalQuestions - 1;
+  let currentFactorId = $derived(QUESTION_ORDER[currentQuestionIndex]);
+  let currentQuestion = $derived(DECISION_FACTORS[currentFactorId]);
+  let currentAnswer = $derived(answers[currentFactorId]);
+  let canGoBack = $derived(currentQuestionIndex > 0);
+  let canGoNext = $derived(currentAnswer !== undefined);
+  let isLastQuestion = $derived(currentQuestionIndex === totalQuestions - 1);
 
   function handleAnswer(factorId: string, value: string) {
     answers = { ...answers, [factorId]: value };
@@ -78,7 +79,7 @@
   }
 
   function handleSkip() {
-    dispatch('skip');
+    onskip?.();
   }
 
   function handleUseModel(modelId: ModelId) {
@@ -91,7 +92,7 @@
       }
     }
 
-    dispatch('select', { modelId, variantId });
+    onselect?.({ modelId, variantId });
   }
 
   // Map match-level colour name → DaisyUI badge variant. Used as a
@@ -120,12 +121,12 @@
     </div>
     <div class="flex gap-3">
       {#if !isComplete}
-        <button class="btn btn-link btn-sm" on:click={handleSkip}>
+        <button class="btn btn-link btn-sm" onclick={handleSkip}>
           Skip wizard
         </button>
       {/if}
       {#if answeredCount > 0}
-        <button class="btn btn-link btn-sm" on:click={handleRestart}>
+        <button class="btn btn-link btn-sm" onclick={handleRestart}>
           Start over
         </button>
       {/if}
@@ -171,7 +172,7 @@
             </select>
 
             {#if selectedVariantPreference}
-              {@const variantRec = getVariantRecommendation(topRecommendation.modelId, selectedVariantPreference)}
+              {const variantRec = $derived(getVariantRecommendation(topRecommendation.modelId, selectedVariantPreference))}
               {#if variantRec}
                 <div class="alert alert-info alert-soft mt-3" role="status">
                   <p class="text-sm">
@@ -190,7 +191,7 @@
 
         <button
           class="btn btn-primary w-full mt-4"
-          on:click={() => handleUseModel(topRecommendation.modelId)}
+          onclick={() => handleUseModel(topRecommendation.modelId)}
         >
           Use {topRecommendation.shortName} →
         </button>
@@ -223,7 +224,7 @@
 
               <button
                 class="btn btn-link btn-sm px-0"
-                on:click={() => handleUseModel(rec.modelId)}
+                onclick={() => handleUseModel(rec.modelId)}
               >
                 Use this model →
               </button>
@@ -237,9 +238,9 @@
         <h4 class="text-sm font-medium text-base-content/80 mb-3">Your Answers</h4>
         <div class="space-y-2">
           {#each QUESTION_ORDER as factorId (factorId)}
-            {@const factor = DECISION_FACTORS[factorId]}
-            {@const answer = answers[factorId]}
-            {@const option = factor.options.find((o) => o.value === answer)}
+            {const factor = $derived(DECISION_FACTORS[factorId])}
+            {const answer = $derived(answers[factorId])}
+            {const option = $derived(factor.options.find((o) => o.value === answer))}
             <div class="flex justify-between text-sm">
               <span class="text-base-content/70">{factor.question}</span>
               <span class="text-base-content">{option?.label || 'Not answered'}</span>
@@ -256,9 +257,9 @@
         <!-- Question Step Indicators -->
         <div class="flex items-center justify-center gap-2 mb-4">
           {#each QUESTION_ORDER as factorId, idx (factorId)}
-            {@const isAnswered = answers[factorId] !== undefined}
-            {@const isCurrent = idx === currentQuestionIndex}
-            {@const isAccessible = idx <= (QUESTION_ORDER.findIndex((id) => answers[id] === undefined) === -1 ? totalQuestions - 1 : QUESTION_ORDER.findIndex((id) => answers[id] === undefined))}
+            {const isAnswered = $derived(answers[factorId] !== undefined)}
+            {const isCurrent = $derived(idx === currentQuestionIndex)}
+            {const isAccessible = $derived(idx <= (QUESTION_ORDER.findIndex((id) => answers[id] === undefined) === -1 ? totalQuestions - 1 : QUESTION_ORDER.findIndex((id) => answers[id] === undefined)))}
             <button
               class="btn btn-circle btn-xs transition-all tooltip
                      {isCurrent
@@ -266,7 +267,7 @@
                 : isAnswered
                   ? 'btn-success btn-outline'
                   : 'btn-ghost'}"
-              on:click={() => goToQuestion(idx)}
+              onclick={() => goToQuestion(idx)}
               disabled={!isAccessible}
               data-tip="Question {idx + 1}{isAnswered ? ' (answered)' : ''}"
             >
@@ -309,7 +310,7 @@
                 name="question-{currentFactorId}"
                 value={option.value}
                 checked={currentAnswer === option.value}
-                on:change={() => handleAnswer(currentFactorId, option.value)}
+                onchange={() => handleAnswer(currentFactorId, option.value)}
                 class="radio radio-primary mt-1"
               />
               <div class="flex-1">
@@ -325,7 +326,7 @@
       <div class="flex items-center justify-between pt-4">
         <button
           class="btn btn-ghost btn-sm"
-          on:click={handleBack}
+          onclick={handleBack}
           disabled={!canGoBack}
         >
           ← Back
@@ -335,14 +336,14 @@
           {#if isLastQuestion && canGoNext}
             <button
               class="btn btn-primary btn-sm"
-              on:click={handleSeeResults}
+              onclick={handleSeeResults}
             >
               See Recommendations →
             </button>
           {:else}
             <button
               class="btn btn-primary btn-sm"
-              on:click={handleNext}
+              onclick={handleNext}
               disabled={!canGoNext}
             >
               Next →
