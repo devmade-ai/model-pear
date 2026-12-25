@@ -14,10 +14,14 @@
 <script lang="ts">
   import { canonical, jsonLd, OG_IMAGE, OG_IMAGE_ALT, type PageSeo } from './seo';
 
-  export let page: PageSeo;
+  interface Props {
+    page: PageSeo;
+  }
 
-  $: url = canonical(page);
-  $: graph = jsonLd(page);
+  let { page }: Props = $props();
+
+  let url = $derived(canonical(page));
+  let graph = $derived(jsonLd(page));
 </script>
 
 <svelte:head>

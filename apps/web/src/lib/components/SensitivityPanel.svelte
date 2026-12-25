@@ -9,16 +9,20 @@
   } from '@model-pear/calculator';
   import { TornadoChart, ScenarioChart } from './charts';
 
-  export let inputs: Record<string, unknown>;
-  export let result: CalculationResult;
-  export let calculateFn: (inputs: Record<string, unknown>) => CalculationResult;
+  interface Props {
+    inputs: Record<string, unknown>;
+    result: CalculationResult;
+    calculateFn: (inputs: Record<string, unknown>) => CalculationResult;
+  }
+
+  let { inputs, result, calculateFn }: Props = $props();
 
   // Create ranges from current inputs
-  $: numericInputs = Object.fromEntries(
+  let numericInputs = $derived(Object.fromEntries(
     Object.entries(inputs).filter(([, v]) => typeof v === 'number')
-  ) as Record<string, number>;
+  ) as Record<string, number>);
 
-  $: inputRanges = createInputRanges(numericInputs);
+  let inputRanges = $derived(createInputRanges(numericInputs));
 
   // Calculate sensitivity for each input.
   // calculateInputSensitivity expects raw numeric inputs (it consults
@@ -26,23 +30,23 @@
   // createInputRanges (those are used for best/worst-case generation
   // below). Earlier the inputRanges value was passed here by mistake;
   // svelte-check caught the type mismatch.
-  $: sensitivities = calculateInputSensitivity(
+  let sensitivities = $derived(calculateInputSensitivity(
     numericInputs,
     (testInputs) => {
       const calcResult = calculateFn({ ...inputs, ...testInputs });
       return calcResult.developer.profit.net;
     }
-  );
+  ));
 
   // Generate scenario values
-  $: bestInputs = generateBestCaseInputs(inputRanges);
-  $: worstInputs = generateWorstCaseInputs(inputRanges);
+  let bestInputs = $derived(generateBestCaseInputs(inputRanges));
+  let worstInputs = $derived(generateWorstCaseInputs(inputRanges));
 
-  $: baseProfit = result.developer.profit.net;
-  $: bestResult = calculateFn({ ...inputs, ...bestInputs });
-  $: worstResult = calculateFn({ ...inputs, ...worstInputs });
-  $: bestProfit = bestResult.developer.profit.net;
-  $: worstProfit = worstResult.developer.profit.net;
+  let baseProfit = $derived(result.developer.profit.net);
+  let bestResult = $derived(calculateFn({ ...inputs, ...bestInputs }));
+  let worstResult = $derived(calculateFn({ ...inputs, ...worstInputs }));
+  let bestProfit = $derived(bestResult.developer.profit.net);
+  let worstProfit = $derived(worstResult.developer.profit.net);
 </script>
 
 <div class="space-y-6">

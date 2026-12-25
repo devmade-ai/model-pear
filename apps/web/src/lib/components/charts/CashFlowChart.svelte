@@ -4,22 +4,24 @@
   import { apexAxisFormat, formatCurrency } from '$lib/utils';
   import { themeRev, getThemeColor } from '$lib/theme';
 
-  export let developerData: YearlyProjection[];
-  export let buyerData: YearlyProjection[];
-  export let title = 'Cash Flow Projections';
-  export let height: number | string = 350;
+  interface Props {
+    developerData: YearlyProjection[];
+    buyerData: YearlyProjection[];
+    title?: string;
+    height?: number | string;
+  }
 
-  $: years = developerData.map((d) => `Year ${d.year}`);
+  let {
+    developerData,
+    buyerData,
+    title = 'Cash Flow Projections',
+    height = 350
+  }: Props = $props();
 
-  // Theme reactivity: extract `$themeRev` into a plain variable so Svelte's
-  // compiler unambiguously tracks the dependency. The data props are passed
-  // as explicit args too — Svelte's $: dependency analysis is lexical and
-  // only tracks vars read in the call expression, not closures inside the
-  // function. Without these args, options would only update on theme flip,
-  // not when developerData / buyerData change.
-  let themeKey = 0;
-  $: themeKey = $themeRev;
+  let years = $derived(developerData.map((d) => `Year ${d.year}`));
 
+  // Theme reactivity: `$themeRev` is passed into makeOptions() so the derived
+  // options rebuild (and re-read DaisyUI colours) on every theme flip.
   function makeOptions(_rev: number, _devData: unknown, _buyerData: unknown) {
     return {
     chart: {
@@ -51,7 +53,7 @@
     ],
   };
   }
-  $: options = makeOptions(themeKey, developerData, buyerData);
+  let options = $derived(makeOptions($themeRev, developerData, buyerData));
 </script>
 
 <div class="card p-4">

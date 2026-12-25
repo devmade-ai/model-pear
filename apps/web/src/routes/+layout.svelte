@@ -11,11 +11,17 @@
   import '$lib/pwa';
   import { resolve } from '$app/paths';
   import { page } from '$app/stores';
-  import { onMount, tick } from 'svelte';
+  import { onMount, mount, unmount, tick } from 'svelte';
   import { createListenerTracker } from '$lib/utils/trackListener';
   import { lockBodyScroll, unlockBodyScroll } from '$lib/utils/bodyScrollLock';
   import UpdateBanner from '$lib/components/UpdateBanner.svelte';
   import InstallModal from '$lib/components/InstallModal.svelte';
+
+  interface Props {
+    children?: import('svelte').Snippet;
+  }
+
+  let { children }: Props = $props();
 
   /* ===========================================================
      Burger menu — disclosure pattern.
@@ -35,14 +41,14 @@
      Save-as-PDF calls `window.print()` (Chunk 6 polishes print CSS).
      =========================================================== */
 
-  let menuOpen = false;
-  let triggerEl: HTMLButtonElement | null = null;
-  let menuEl: HTMLUListElement | null = null;
+  let menuOpen = $state(false);
+  let triggerEl: HTMLButtonElement | null = $state(null);
+  let menuEl: HTMLUListElement | null = $state(null);
 
   // Mirrors the active theme so the toggle button label stays in sync
   // with cross-tab / OS-preference flips. Updated via the `theme:change`
   // event dispatched by applyTheme() in $lib/theme.
-  let isDark = true;
+  let isDark = $state(true);
 
   /* Listener tracking — collects cleanup callbacks so a single
      disposeListeners() releases everything on unmount/HMR. The shared
@@ -143,10 +149,10 @@
        feedback surface; a second toast would say the same thing twice.
      =========================================================== */
 
-  let autoUpdateEnabled = true;
+  let autoUpdateEnabled = $state(true);
 
   type UpdateCheckStatus = 'idle' | 'checking' | 'up-to-date' | 'no-sw' | 'error';
-  let updateCheckStatus: UpdateCheckStatus = 'idle';
+  let updateCheckStatus: UpdateCheckStatus = $state('idle');
   /* Auto-dismiss timer for the result toast — held in component scope so
      the onMount cleanup can clear it (TIMER_LEAKS: single-shot → ref). */
   let updateCheckTimer: ReturnType<typeof setTimeout> | null = null;
@@ -257,19 +263,19 @@
     // during SSR build. The `destroyed` flag guards a race where the layout
     // unmounts before the dynamic import resolves — without it, the pill
     // would be created after cleanup ran and never destroyed.
-    let pill: { $destroy: () => void } | null = null;
+    let pill: Record<string, unknown> | null = null;
     let destroyed = false;
     import('$lib/components/DebugPill.svelte').then(({ default: DebugPill }) => {
       if (destroyed) return;
       const target = document.getElementById('debug-root');
       if (target) {
-        pill = new DebugPill({ target });
+        pill = mount(DebugPill, { target });
       }
     });
 
     return () => {
       destroyed = true;
-      if (pill) pill.$destroy();
+      if (pill) unmount(pill);
       // Run all tracked listener cleanups; release any leftover scroll lock
       // and the update-check toast's auto-dismiss timer.
       disposeListeners();
@@ -303,7 +309,7 @@
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between h-16">
         <div class="flex items-center">
-          <a id="brand-home-link" href={resolve('/')} class="flex items-center space-x-2 touch-brand-link" on:click={closeMenu}>
+          <a id="brand-home-link" href={resolve('/')} class="flex items-center space-x-2 touch-brand-link" onclick={closeMenu}>
             <span class="text-2xl">🍐</span>
             <span class="font-semibold text-xl text-base-content">Model Pear</span>
           </a>
@@ -338,7 +344,7 @@
             aria-expanded={menuOpen}
             aria-controls="burger-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            on:click={toggleMenu}
+            onclick={toggleMenu}
           >
             {#if menuOpen}
               <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -361,7 +367,7 @@
             tabindex="-1"
             aria-labelledby="burger-trigger"
             class="menu dropdown-content bg-base-200 border border-base-300 rounded-box shadow-2xl w-72 max-w-[calc(100vw-1rem)] mt-2 p-2"
-            on:keydown={handleMenuKeydown}
+            onkeydown={handleMenuKeydown}
           >
             <!-- Primary nav links — aria-current="page" tells screen readers
                  which destination is the active route. Match by pathname
@@ -374,7 +380,7 @@
                 data-close
                 role="menuitem"
                 aria-current={$page.url.pathname.startsWith('/structuring') ? 'page' : undefined}
-                on:click={handleItemClick}
+                onclick={handleItemClick}
               >Transaction Structuring</a>
             </li>
             <li>
@@ -384,7 +390,7 @@
                 data-close
                 role="menuitem"
                 aria-current={$page.url.pathname.startsWith('/pricing') ? 'page' : undefined}
-                on:click={handleItemClick}
+                onclick={handleItemClick}
               >Pricing Calculator</a>
             </li>
 
@@ -397,7 +403,7 @@
                 type="button"
                 data-menu-item
                 role="menuitem"
-                on:click={toggleTheme}
+                onclick={toggleTheme}
               >
                 {#if isDark}
                   <!-- Sun icon — clicking switches TO light -->
@@ -430,7 +436,7 @@
                 hidden
                 class="hidden"
                 role="menuitem"
-                on:click={triggerInstall}
+                onclick={triggerInstall}
               >
                 <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4 4m0 0l-4-4m4 4V4" />
@@ -447,7 +453,7 @@
                 type="button"
                 data-menu-item
                 role="menuitem"
-                on:click={runUpdateCheck}
+                onclick={runUpdateCheck}
               >
                 <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -476,7 +482,7 @@
                   role="menuitemcheckbox"
                   checked={autoUpdateEnabled}
                   aria-checked={autoUpdateEnabled}
-                  on:change={toggleAutoUpdate}
+                  onchange={toggleAutoUpdate}
                 />
               </label>
             </li>
@@ -490,7 +496,7 @@
                 type="button"
                 data-menu-item
                 role="menuitem"
-                on:click={savePdf}
+                onclick={savePdf}
               >
                 <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -517,14 +523,14 @@
     <div
       class="fixed inset-0 z-40 bg-base-100/60 cursor-pointer"
       aria-hidden="true"
-      on:click={closeMenu}
+      onclick={closeMenu}
     ></div>
   {/if}
 
   <!-- Main content -->
   <!-- Requirement: Residual Apex bleed must not widen the document; pricing grid shrink is fixed via minmax (not clip-as-layout). -->
   <main class="flex-1 min-w-0 overflow-x-clip">
-    <slot />
+    {@render children?.()}
   </main>
 
   <!-- PWA UI: update banner (z-70) and install modal (z-60/z-80).

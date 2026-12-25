@@ -4,17 +4,23 @@
   import { apexAxisFormat, formatCurrency } from '$lib/utils';
   import { themeRev, getThemeColor } from '$lib/theme';
 
-  export let developerData: YearlyProjection[];
-  export let buyerData: YearlyProjection[];
-  export let title = 'Cumulative Cash Flow';
-  export let height: number | string = 350;
+  interface Props {
+    developerData: YearlyProjection[];
+    buyerData: YearlyProjection[];
+    title?: string;
+    height?: number | string;
+  }
 
-  $: years = developerData.map((d) => `Year ${d.year}`);
+  let {
+    developerData,
+    buyerData,
+    title = 'Cumulative Cash Flow',
+    height = 350
+  }: Props = $props();
+
+  let years = $derived(developerData.map((d) => `Year ${d.year}`));
 
   // Theme reactivity: see CashFlowChart.svelte for the pattern explanation.
-  let themeKey = 0;
-  $: themeKey = $themeRev;
-
   function makeOptions(_rev: number, _devData: unknown, _buyerData: unknown) {
     return {
     chart: { type: 'line' as const, toolbar: { show: false } },
@@ -59,7 +65,7 @@
     ],
   };
   }
-  $: options = makeOptions(themeKey, developerData, buyerData);
+  let options = $derived(makeOptions($themeRev, developerData, buyerData));
 </script>
 
 <div class="card p-4">

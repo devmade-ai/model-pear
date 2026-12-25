@@ -9,10 +9,21 @@
    *                   The base `badge` class is applied automatically; pass
    *                   only the variant (e.g. "badge-success badge-outline").
    */
-  export let icon: string = '';
-  export let title: string;
-  export let badge: string = '';
-  export let badgeClass: string = 'badge-primary';
+  interface Props {
+    icon?: string;
+    title: string;
+    badge?: string;
+    badgeClass?: string;
+    children?: import('svelte').Snippet;
+  }
+
+  let {
+    icon = '',
+    title,
+    badge = '',
+    badgeClass = 'badge-primary',
+    children
+  }: Props = $props();
 </script>
 
 <div class="card bg-base-200 border border-base-300 p-6 space-y-4">
@@ -26,5 +37,5 @@
     {/if}
   </div>
 
-  <slot />
+  {@render children?.()}
 </div>

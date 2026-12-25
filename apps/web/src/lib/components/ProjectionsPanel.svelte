@@ -16,84 +16,36 @@
   import { CashFlowChart, CumulativeCashFlowChart, NPVComparisonChart } from './charts';
   import ProjectionMetricsCard from './ProjectionMetrics.svelte';
 
-  export let result: CalculationResult;
+  interface Props {
+    result: CalculationResult;
+  }
+
+  let { result }: Props = $props();
 
   // Projection parameters — all five surfaced as user inputs in the
   // panel header (years / discount / revenue growth / cost growth /
   // buyer-benefit). Defaults preserve prior behaviour for any saved
   // option that was created when these values were hardcoded.
-  let projectionYears = 5;
-  let discountRate = 12; // WACC / hurdle rate
-  let revenueGrowthRate = 5;
-  let costGrowthRate = 3;
+  let projectionYears = $state(5);
+  let discountRate = $state(12); // WACC / hurdle rate
+  let revenueGrowthRate = $state(5);
+  let costGrowthRate = $state(3);
   // Annual operational benefit the Buyer realises from the software,
   // expressed as a percentage of the capitalised cost. Default 30%
   // matches the literal `* 0.3` heuristic that preceded this control.
-  let buyerBenefitRate = 30;
+  let buyerBenefitRate = $state(30);
 
-  // Generate developer cash flows from result
-  $: developerInitialCost = result.developer.revenue.total - result.developer.profit.net;
-  $: developerAnnualProfit = result.developer.profit.net / (projectionYears || 1);
 
-  // Generate buyer cash flows (total cost, then ongoing benefits from software)
-  $: buyerInitialCost = result.buyer.asset.capitalised || result.buyer.totalCost || 0;
-  $: buyerAnnualBenefit = buyerInitialCost * (buyerBenefitRate / 100);
 
-  // Generate yearly projections
-  $: developerYearlyData = generateYearlyProjections(
-    -developerInitialCost,
-    developerAnnualProfit,
-    revenueGrowthRate,
-    costGrowthRate,
-    projectionYears,
-    discountRate
-  );
 
-  $: buyerYearlyData = generateYearlyProjections(
-    -buyerInitialCost,
-    buyerAnnualBenefit,
-    revenueGrowthRate,
-    costGrowthRate,
-    projectionYears,
-    discountRate
-  );
 
-  // Calculate metrics
-  $: developerCashFlows = developerYearlyData.map((d) => d.cashFlow);
-  $: buyerCashFlows = buyerYearlyData.map((d) => d.cashFlow);
 
-  $: developerNPV = calculateNPV(developerCashFlows, discountRate);
-  $: buyerNPV = calculateNPV(buyerCashFlows, discountRate);
 
-  $: developerIRR = calculateIRR(developerCashFlows) ?? 0;
-  $: buyerIRR = calculateIRR(buyerCashFlows) ?? 0;
 
-  $: developerPayback = calculatePaybackPeriod(developerCashFlows) ?? Infinity;
-  $: buyerPayback = calculatePaybackPeriod(buyerCashFlows) ?? Infinity;
 
-  $: developerDiscountedPayback = calculateDiscountedPaybackPeriod(developerCashFlows, discountRate) ?? Infinity;
-  $: buyerDiscountedPayback = calculateDiscountedPaybackPeriod(buyerCashFlows, discountRate) ?? Infinity;
 
-  $: developerMetrics = {
-    npv: developerNPV,
-    irr: developerIRR,
-    paybackPeriod: developerPayback,
-    discountedPaybackPeriod: developerDiscountedPayback,
-    totalRevenue: developerYearlyData.reduce((sum, d) => sum + d.revenue, 0),
-    totalProfit: developerYearlyData.reduce((sum, d) => sum + d.netProfit, 0),
-  } as ProjectionMetrics;
 
-  $: buyerMetrics = {
-    npv: buyerNPV,
-    irr: buyerIRR,
-    paybackPeriod: buyerPayback,
-    discountedPaybackPeriod: buyerDiscountedPayback,
-    totalRevenue: buyerYearlyData.reduce((sum, d) => sum + d.revenue, 0),
-    totalProfit: buyerYearlyData.reduce((sum, d) => sum + d.netProfit, 0),
-  } as ProjectionMetrics;
 
-  $: developerAssessment = assessInvestment(developerNPV, developerIRR, discountRate);
-  $: buyerAssessment = assessInvestment(buyerNPV, buyerIRR, discountRate);
 
   function generateYearlyProjections(
     initialInvestment: number,
@@ -151,6 +103,58 @@
 
     return projections;
   }
+  // Generate developer cash flows from result
+  let developerInitialCost = $derived(result.developer.revenue.total - result.developer.profit.net);
+  let developerAnnualProfit = $derived(result.developer.profit.net / (projectionYears || 1));
+  // Generate buyer cash flows (total cost, then ongoing benefits from software)
+  let buyerInitialCost = $derived(result.buyer.asset.capitalised || result.buyer.totalCost || 0);
+  let buyerAnnualBenefit = $derived(buyerInitialCost * (buyerBenefitRate / 100));
+  // Generate yearly projections
+  let developerYearlyData = $derived(generateYearlyProjections(
+    -developerInitialCost,
+    developerAnnualProfit,
+    revenueGrowthRate,
+    costGrowthRate,
+    projectionYears,
+    discountRate
+  ));
+  let buyerYearlyData = $derived(generateYearlyProjections(
+    -buyerInitialCost,
+    buyerAnnualBenefit,
+    revenueGrowthRate,
+    costGrowthRate,
+    projectionYears,
+    discountRate
+  ));
+  // Calculate metrics
+  let developerCashFlows = $derived(developerYearlyData.map((d) => d.cashFlow));
+  let buyerCashFlows = $derived(buyerYearlyData.map((d) => d.cashFlow));
+  let developerNPV = $derived(calculateNPV(developerCashFlows, discountRate));
+  let buyerNPV = $derived(calculateNPV(buyerCashFlows, discountRate));
+  let developerIRR = $derived(calculateIRR(developerCashFlows) ?? 0);
+  let buyerIRR = $derived(calculateIRR(buyerCashFlows) ?? 0);
+  let developerPayback = $derived(calculatePaybackPeriod(developerCashFlows) ?? Infinity);
+  let buyerPayback = $derived(calculatePaybackPeriod(buyerCashFlows) ?? Infinity);
+  let developerDiscountedPayback = $derived(calculateDiscountedPaybackPeriod(developerCashFlows, discountRate) ?? Infinity);
+  let buyerDiscountedPayback = $derived(calculateDiscountedPaybackPeriod(buyerCashFlows, discountRate) ?? Infinity);
+  let developerMetrics = $derived({
+    npv: developerNPV,
+    irr: developerIRR,
+    paybackPeriod: developerPayback,
+    discountedPaybackPeriod: developerDiscountedPayback,
+    totalRevenue: developerYearlyData.reduce((sum, d) => sum + d.revenue, 0),
+    totalProfit: developerYearlyData.reduce((sum, d) => sum + d.netProfit, 0),
+  } as ProjectionMetrics);
+  let buyerMetrics = $derived({
+    npv: buyerNPV,
+    irr: buyerIRR,
+    paybackPeriod: buyerPayback,
+    discountedPaybackPeriod: buyerDiscountedPayback,
+    totalRevenue: buyerYearlyData.reduce((sum, d) => sum + d.revenue, 0),
+    totalProfit: buyerYearlyData.reduce((sum, d) => sum + d.netProfit, 0),
+  } as ProjectionMetrics);
+  let developerAssessment = $derived(assessInvestment(developerNPV, developerIRR, discountRate));
+  let buyerAssessment = $derived(assessInvestment(buyerNPV, buyerIRR, discountRate));
 </script>
 
 <div class="space-y-6">

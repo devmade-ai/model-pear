@@ -9,10 +9,19 @@
    */
   import { formatCurrency, formatPercent } from '$lib/utils/formatters';
 
-  export let label: string;
-  export let value: string | number;
-  export let format: 'currency' | 'percent' | 'text' = 'text';
-  export let valueClass: string = 'font-medium text-base-content';
+  interface Props {
+    label: string;
+    value: string | number;
+    format?: 'currency' | 'percent' | 'text';
+    valueClass?: string;
+  }
+
+  let {
+    label,
+    value,
+    format = 'text',
+    valueClass = 'font-medium text-base-content'
+  }: Props = $props();
 
   function formatValue(val: string | number, fmt: string): string {
     if (typeof val === 'string') return val;

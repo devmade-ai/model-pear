@@ -4,26 +4,32 @@
   import { apexAxisFormat, formatCurrency } from '$lib/utils';
   import { themeRev, getThemeColor } from '$lib/theme';
 
-  export let sensitivities: InputSensitivity[];
-  export let baseValue: number;
-  export let title = 'Input Sensitivity';
-  export let height: number | string = 400;
+  interface Props {
+    sensitivities: InputSensitivity[];
+    baseValue: number;
+    title?: string;
+    height?: number | string;
+  }
+
+  let {
+    sensitivities,
+    baseValue,
+    title = 'Input Sensitivity',
+    height = 400
+  }: Props = $props();
 
   // Sort by impact (highest first) and take top 8
-  $: sortedData = [...sensitivities]
+  let sortedData = $derived([...sensitivities]
     .sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
-    .slice(0, 8);
+    .slice(0, 8));
 
-  $: categories = sortedData.map((s) => s.label);
+  let categories = $derived(sortedData.map((s) => s.label));
 
   // Calculate deltas from base value
-  $: lowDeltas = sortedData.map((s) => s.lowOutput - baseValue);
-  $: highDeltas = sortedData.map((s) => s.highOutput - baseValue);
+  let lowDeltas = $derived(sortedData.map((s) => s.lowOutput - baseValue));
+  let highDeltas = $derived(sortedData.map((s) => s.highOutput - baseValue));
 
   // Theme reactivity: see CashFlowChart.svelte for the pattern explanation.
-  let themeKey = 0;
-  $: themeKey = $themeRev;
-
   function makeOptions(_rev: number, _sens: unknown, _baseValue: number): ApexCharts.ApexOptions {
     // Cast: ApexCharts' label-formatter type signature is `(value: string)`
     // but for numeric axes it's invoked with a number at runtime. The cast
@@ -88,7 +94,7 @@
     ],
   } as unknown as ApexCharts.ApexOptions);
   }
-  $: options = makeOptions(themeKey, sensitivities, baseValue);
+  let options = $derived(makeOptions($themeRev, sensitivities, baseValue));
 </script>
 
 <div class="card p-4">

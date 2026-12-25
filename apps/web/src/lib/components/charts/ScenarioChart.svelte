@@ -3,16 +3,23 @@
   import { apexAxisFormat, formatCurrency } from '$lib/utils';
   import { themeRev, getThemeColor } from '$lib/theme';
 
-  export let baseValue: number;
-  export let bestValue: number;
-  export let worstValue: number;
-  export let title = 'Scenario Analysis';
-  export let height: number | string = 280;
+  interface Props {
+    baseValue: number;
+    bestValue: number;
+    worstValue: number;
+    title?: string;
+    height?: number | string;
+  }
+
+  let {
+    baseValue,
+    bestValue,
+    worstValue,
+    title = 'Scenario Analysis',
+    height = 280
+  }: Props = $props();
 
   // Theme reactivity: see CashFlowChart.svelte for the pattern explanation.
-  let themeKey = 0;
-  $: themeKey = $themeRev;
-
   function makeOptions(_rev: number, _base: number, _best: number, _worst: number) {
     return {
     chart: { type: 'bar' as const, toolbar: { show: false } },
@@ -47,10 +54,10 @@
     series: [{ name: 'Profit', data: [worstValue, baseValue, bestValue] }],
     };
   }
-  $: options = makeOptions(themeKey, baseValue, bestValue, worstValue);
+  let options = $derived(makeOptions($themeRev, baseValue, bestValue, worstValue));
 
-  $: range = bestValue - worstValue;
-  $: volatility = baseValue !== 0 ? (range / Math.abs(baseValue)) * 100 : 0;
+  let range = $derived(bestValue - worstValue);
+  let volatility = $derived(baseValue !== 0 ? (range / Math.abs(baseValue)) * 100 : 0);
 </script>
 
 <div class="card p-4">

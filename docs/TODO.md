@@ -11,21 +11,13 @@
 **Effort**: Large
 **Surfaced by**: branch self-review post-validation item 5 (`a973c07`, April 2026)
 
-`pnpm audit` reports **16 remaining vulnerabilities** after closing 14 via in-major bumps. All 16 are pinned by major-version-locked deps and require coordinated bumps:
+Svelte 5, Vite 6, `@sveltejs/vite-plugin-svelte` 5, Vitest 3 and `svelte-check` 4
+are in place. Remaining major bumps, each independent:
 
-- `svelte` 4 → 5 — runes migration; biggest single change
-- `vite` 5 → 8 — transitively closes 5 advisories (`rollup`, `esbuild`, `picomatch`, `minimatch`, `serialize-javascript`)
-- `@sveltejs/vite-plugin-svelte` 3 → 7 — required to pair with Svelte 5 / Vite 8
-- `@sveltejs/kit` 2.58 → next major (when published) — for the cookie advisory
-- `vitest` 1 → 4 + `@vitest/coverage-v8` 1 → 4 — usually upgraded together
-- `svelte-check` 3 → 4 — pairs with Svelte 5
-- `apexcharts` 3 → 5 — independent
-- `typescript` 5 → 6 — independent (ts 5→6 is more conservative than 4→5)
-- `zod` 3 → 4 — independent (calculator package only; no runtime usage today)
-
-**Why epic, not chunk**: each bump touches the public API or runtime semantics in ways that require coordinated component updates. Svelte 4 → 5 in particular requires migrating reactive primitives (`$:` declarations) to runes. Best done as a dedicated branch with E2E + visual-regression coverage in place first.
-
-**Verification surface**: after each bump, the existing `pnpm test` + `pnpm -r check` + `pnpm build` + `pnpm lint` flow should catch most regressions. Real risk is in the chart components (ApexCharts 3 → 5 has theme API changes), the chart-reactivity pattern (Svelte 4's `$:` lexical-dep tracking is replaced by runes' `$state` / `$derived`), and the test suite (Vitest 1 → 4 has config-format changes).
+- `vite` 6 → 8, `vitest` 3 → 4+ and `@sveltejs/vite-plugin-svelte` 5 → 7
+- `@sveltejs/kit` 2 → 3 — some `pnpm audit` advisories are only patched in newer kit releases
+- `apexcharts` 3 → 5 — theme API changes affect the chart components
+- `typescript` 5 → 6
 
 ---
 
@@ -217,4 +209,3 @@ These need a real browser against a deployed HTTPS instance and cannot be closed
 - [ ] **Branch self-review phases F–I** — visual walkthrough dim + emerald, JS-disabled fallback, a11y/keyboard/screen-reader sweep, PWA install + update + offline, Save-as-PDF preview, Lighthouse, Vercel preview.
 - [ ] **DaisyUI migration audit phase N** — the six visual checks; steps are in `docs/USER_ACTIONS.md`.
 - [ ] **Phase J — tests** for `$lib/theme`, `$lib/pwa`, burger menu and the PWA components. No unit tests exist for `$lib/pwa`: the web vitest config is node-env only (no jsdom, and `virtual:pwa-register` would need aliasing).
-- [ ] **Major-version dependency upgrade epic** — 16 remaining `pnpm audit` findings need svelte 4→5 / vite 5→8 and friends.

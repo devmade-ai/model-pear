@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import ModalBackdrop from '$lib/components/ModalBackdrop.svelte';
   import { modalFocusTrap } from '$lib/utils/modalFocusTrap';
+  import { fromAction } from 'svelte/attachments';
   import { page } from '$app/stores';
   import { resolve } from '$app/paths';
   import {
@@ -40,19 +41,19 @@
   import { validateNumberBounds, type NumericInput } from '$lib/utils';
 
   // Collapsible section states
-  let showAdvancedInputs = false;
-  let showAdvancedAnalysis = false;
-  let showTransferPricing = false;
+  let showAdvancedInputs = $state(false);
+  let showAdvancedAnalysis = $state(false);
+  let showTransferPricing = $state(false);
 
   // Get model ID from URL. SvelteKit types `params.model` as
   // `string | undefined` because route matching can fail on edge cases
   // (e.g. SSR reload during navigation), so coerce to '' for indexing
   // — the fallback `|| []` then yields the empty fieldConfig and the
   // "Model Not Found" branch in the template fires.
-  $: modelId = $page.params.model ?? '';
+  let modelId = $derived($page.params.model ?? '');
 
   // Get input field configuration for current model
-  $: fieldConfig = modelFieldConfigs[modelId] || [];
+  let fieldConfig = $derived(modelFieldConfigs[modelId] || []);
 
   // Requirement: Show only essential inputs by default, reveal advanced inputs on demand.
   // Approach: Progressive disclosure — split fields by their `essential` flag.
@@ -60,8 +61,8 @@
   //   Advanced fields (fine-tuning options) are hidden behind an expandable section.
   // Why: Non-technical users (per CLAUDE.md UX rules) should not be overwhelmed
   //   with 15+ inputs on first load. Essential-first reduces cognitive load.
-  $: essentialFields = fieldConfig.filter((f: InputFieldConfig) => f.essential !== false);
-  $: advancedFields = fieldConfig.filter((f: InputFieldConfig) => f.essential === false);
+  let essentialFields = $derived(fieldConfig.filter((f: InputFieldConfig) => f.essential !== false));
+  let advancedFields = $derived(fieldConfig.filter((f: InputFieldConfig) => f.essential === false));
 
   // Requirement: Map each model route to its calculator function and sensible defaults.
   // Approach: Static config object keyed by model ID from the URL parameter.
@@ -195,13 +196,12 @@
   };
 
   // Get current model config
-  $: config = modelConfigs[modelId as keyof typeof modelConfigs];
+  let config = $derived(modelConfigs[modelId as keyof typeof modelConfigs]);
 
-  // Input state (starts with defaults)
-  let inputs: Record<string, unknown> = {};
-  $: if (config && Object.keys(inputs).length === 0) {
-    inputs = { ...config.defaultInputs };
-  }
+  // Input state: the active model's defaults, overwritten by user edits and
+  // reset when the route switches model. A writable $derived (not an $effect)
+  // so the defaults are already present on the first render.
+  let inputs: Record<string, unknown> = $derived({ ...config?.defaultInputs });
 
   // Reactive calculation
   // The `config.calculate` union (one signature per model) doesn't sufficiently
@@ -209,11 +209,11 @@
   // ts to allow a direct cast. Going through `unknown` is the documented escape
   // hatch — the runtime contract is "the calculate fn for the active model
   // accepts the inputs we pass" which only the route URL guarantees.
-  $: result = config ? (config.calculate as unknown as (inputs: Record<string, unknown>) => CalculationResult)(inputs) : null;
+  let result = $derived(config ? (config.calculate as unknown as (inputs: Record<string, unknown>) => CalculationResult)(inputs) : null);
 
   // Handle input change from InputField component
-  function handleInputChange(event: CustomEvent<{ field: string; value: unknown }>) {
-    inputs = { ...inputs, [event.detail.field]: event.detail.value };
+  function handleInputChange(change: { field: string; value: unknown }) {
+    inputs = { ...inputs, [change.field]: change.value };
   }
 
   // Coerce the unknown-typed input value into the string|number InputField
@@ -236,29 +236,29 @@
     return issue?.message ?? '';
   }
 
-  $: structuringInputIssues = [...essentialFields, ...advancedFields]
+  let structuringInputIssues = $derived([...essentialFields, ...advancedFields]
     .map((f) => fieldError(f))
-    .filter((m) => m.length > 0);
+    .filter((m) => m.length > 0));
 
-  // Erased calculate signature for SensitivityPanel. Same parser issue as
-  // fieldValue — the `as unknown as` chain doesn't survive inline-expression
-  // parsing in the template.
-  $: erasedCalculate = config?.calculate as unknown as (inputs: Record<string, unknown>) => CalculationResult;
+  // Erased calculate signature for SensitivityPanel.
+  let erasedCalculate = $derived(config?.calculate as unknown as (inputs: Record<string, unknown>) => CalculationResult);
 
   // Save current calculation as an option
-  let showSaveModal = false;
-  let saveDialog: HTMLDialogElement;
-  let saveName = '';
-  let saveConfirmation = '';
+  let showSaveModal = $state(false);
+  let saveDialog = $state<HTMLDialogElement>();
+  let saveName = $state('');
+  let saveConfirmation = $state('');
   let saveConfirmationTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Sync the synthetic showSaveModal flag with <dialog>'s native
-  // open/close state. Reactive block fires whenever showSaveModal
+  // open/close state. The effect fires whenever showSaveModal
   // toggles AND on initial mount (once saveDialog is bound).
-  $: if (saveDialog) {
-    if (showSaveModal && !saveDialog.open) saveDialog.showModal();
-    else if (!showSaveModal && saveDialog.open) saveDialog.close();
-  }
+  $effect(() => {
+    if (saveDialog) {
+      if (showSaveModal && !saveDialog.open) saveDialog.showModal();
+      else if (!showSaveModal && saveDialog.open) saveDialog.close();
+    }
+  });
 
   // Clear the 2s save-confirmation timeout if the user navigates away
   // before it fires — prevents a setState onto the destroyed component.
@@ -320,7 +320,7 @@
   }
 
   // Derived value for saved count
-  $: savedCount = $comparisonStore.options.length;
+  let savedCount = $derived($comparisonStore.options.length);
 </script>
 
 <svelte:head>
@@ -377,7 +377,7 @@
                 hint={field.hint}
                 benchmark={field.benchmark}
                 error={fieldError(field)}
-                on:change={handleInputChange}
+                onchange={handleInputChange}
               />
             {/each}
           </div>
@@ -407,7 +407,7 @@
                       hint={field.hint}
                       benchmark={field.benchmark}
                       error={fieldError(field)}
-                      on:change={handleInputChange}
+                      onchange={handleInputChange}
                     />
                   {/each}
                 </div>
@@ -421,17 +421,17 @@
       <div class="lg:col-span-2 space-y-6">
         <!-- Action Bar: Save & Compare -->
         <div class="flex flex-wrap items-center gap-3">
-          <button class="btn btn-primary" on:click={quickSave}>
+          <button class="btn btn-primary" onclick={quickSave}>
             Save Option
           </button>
-          <button class="btn btn-outline text-sm" on:click={openSaveModal}>
+          <button class="btn btn-outline text-sm" onclick={openSaveModal}>
             Save As...
           </button>
           <!-- Requirement: Let users save results as PDF via the browser's native print dialog.
                Approach: window.print() — zero dependencies, leverages existing @media print CSS in app.css.
                Alternative considered: pdf-lib — rejected because content is text/tables (not canvas),
                so the browser print engine handles it well without extra bundle size. -->
-          <button class="btn btn-outline text-sm no-print tooltip tooltip-bottom" on:click={() => window.print()} data-tip="Save this page as a PDF using your browser's print dialog">
+          <button class="btn btn-outline text-sm no-print tooltip tooltip-bottom" onclick={() => window.print()} data-tip="Save this page as a PDF using your browser's print dialog">
             Save as PDF
           </button>
           {#if savedCount > 0}
@@ -452,9 +452,9 @@
              the chevron natively. The trailing risk badge stays inside
              the title row by absolute-positioning since DaisyUI's
              collapse-title centres a single child by default. Print
-             behaviour preserved: class:no-print hides the empty shell
+             behaviour preserved: the no-print class hides the empty shell
              when collapsed; print-include keeps the title row visible. -->
-        <div class="collapse collapse-arrow bg-base-100 border border-base-300 rounded-box" class:no-print={!showTransferPricing}>
+        <div class={['collapse collapse-arrow bg-base-100 border border-base-300 rounded-box', { 'no-print': !showTransferPricing }]}>
           <input type="checkbox" bind:checked={showTransferPricing} />
           <div class="collapse-title p-4 print-include">
             <div class="flex items-center justify-between pr-8">
@@ -478,7 +478,7 @@
         <!-- Advanced Analysis (DaisyUI .collapse). Same migration as
              the Transfer Pricing block above — collapse-arrow renders
              the chevron natively, the hidden checkbox carries state. -->
-        <div class="collapse collapse-arrow bg-base-100 border border-base-300 rounded-box" class:no-print={!showAdvancedAnalysis}>
+        <div class={['collapse collapse-arrow bg-base-100 border border-base-300 rounded-box', { 'no-print': !showAdvancedAnalysis }]}>
           <input type="checkbox" bind:checked={showAdvancedAnalysis} />
           <div class="collapse-title p-4 print-include">
             <div class="flex items-center space-x-3 pr-8">
@@ -522,8 +522,8 @@
   <dialog
     bind:this={saveDialog}
     class="modal"
-    use:modalFocusTrap
-    on:close={() => (showSaveModal = false)}
+    {@attach fromAction(modalFocusTrap)}
+    onclose={() => (showSaveModal = false)}
     aria-labelledby="save-modal-title"
   >
     <div class="modal-box">
@@ -538,12 +538,12 @@
           bind:value={saveName}
           class="input w-full"
           placeholder="Enter a name for this option"
-          on:keydown={(e) => e.key === 'Enter' && saveOption()}
+          onkeydown={(e) => e.key === 'Enter' && saveOption()}
         />
       </div>
       <div class="modal-action">
-        <button class="btn btn-outline" on:click={cancelSave}>Cancel</button>
-        <button class="btn btn-primary" on:click={saveOption} disabled={!saveName.trim()}>
+        <button class="btn btn-outline" onclick={cancelSave}>Cancel</button>
+        <button class="btn btn-primary" onclick={saveOption} disabled={!saveName.trim()}>
           Save
         </button>
       </div>

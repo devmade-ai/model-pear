@@ -16,7 +16,7 @@
 
   // View mode: wizard or overview
   type ViewMode = 'wizard' | 'overview';
-  let viewMode: ViewMode = 'wizard';
+  let viewMode: ViewMode = $state('wizard');
 
   // Model cards data
   const models = [
@@ -62,8 +62,7 @@
     goto(resolve('/structuring/[model]', { model: modelId }));
   }
 
-  function handleWizardSelect(event: CustomEvent<{ modelId: ModelId; variantId?: string }>) {
-    const { modelId } = event.detail;
+  function handleWizardSelect({ modelId }: { modelId: ModelId; variantId?: string }) {
     goto(resolve('/structuring/[model]', { model: modelId }));
   }
 
@@ -92,7 +91,7 @@
       type="button"
       aria-selected={viewMode === 'wizard'}
       class="tab {viewMode === 'wizard' ? 'tab-active' : ''}"
-      on:click={() => (viewMode = 'wizard')}
+      onclick={() => (viewMode = 'wizard')}
     >
       <span class="mr-2">🧙</span>
       Guided Wizard
@@ -102,7 +101,7 @@
       type="button"
       aria-selected={viewMode === 'overview'}
       class="tab {viewMode === 'overview' ? 'tab-active' : ''}"
-      on:click={() => (viewMode = 'overview')}
+      onclick={() => (viewMode = 'overview')}
     >
       <span class="mr-2">📋</span>
       Browse All Models
@@ -112,14 +111,14 @@
   {#if viewMode === 'wizard'}
     <!-- Structure Wizard -->
     <div class="max-w-3xl mx-auto">
-      <StructureWizard on:select={handleWizardSelect} on:skip={handleWizardSkip} />
+      <StructureWizard onselect={handleWizardSelect} onskip={handleWizardSkip} />
     </div>
   {:else}
     <!-- Model Overview Grid -->
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       {#each models as model (model.id)}
         <button
-          on:click={() => selectModel(model.id)}
+          onclick={() => selectModel(model.id)}
           class="card p-6 text-left hover:border-primary/50 transition-all duration-200 group"
         >
           <!-- Header -->

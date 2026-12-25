@@ -2,10 +2,19 @@
   import type { ProjectionMetrics as Metrics, InvestmentAssessment } from '@model-pear/calculator';
   import { formatCurrency, formatPercent } from '$lib/utils';
 
-  export let metrics: Metrics;
-  export let assessment: InvestmentAssessment;
-  export let partyName: string;
-  export let partyColor: string = 'blue'; // blue or green
+  interface Props {
+    metrics: Metrics;
+    assessment: InvestmentAssessment;
+    partyName: string;
+    partyColor?: string; // blue or green
+  }
+
+  let {
+    metrics,
+    assessment,
+    partyName,
+    partyColor = 'blue'
+  }: Props = $props();
 
   // Dark-theme compatible color classes
   const colorClasses = {
@@ -23,7 +32,7 @@
     },
   };
 
-  $: colors = colorClasses[partyColor as keyof typeof colorClasses] || colorClasses.blue;
+  let colors = $derived(colorClasses[partyColor as keyof typeof colorClasses] || colorClasses.blue);
 
   function getAssessmentColor(color: InvestmentAssessment['color']) {
     // Dark-theme compatible assessment colors
