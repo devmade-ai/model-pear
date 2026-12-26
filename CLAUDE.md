@@ -501,6 +501,7 @@ Set by side-effect imports in `+layout.svelte`. Consumers (burger menu, banner, 
 |---|---|---|
 | `window.__theme` | `apps/web/src/lib/theme.ts` | `applyTheme(dark)`, `isDark()`, `toggle()`, `dispose()` |
 | `window.__pwa` | `apps/web/src/lib/pwa.ts` | `triggerInstall()`, `dismissInstall()`, `applyUpdate()`, `suppressUpdateBanner()`, `setUpdateBannerCallback()`, `setInstallModalCallback()`, `updateInstallMenuVisibility()`, `detectBrowser()`, `getInstallInstructions()`, `isAutoUpdateEnabled()`, `setAutoUpdateEnabled()`, `checkForUpdates()` |
+| `window.gtag` / `window.dataLayer` | `apps/web/src/lib/analytics.ts`, called from `src/hooks.client.ts` | GA4 (`G-567WQNPK7T`); `app.html` loads `gtag.js` |
 | `window.__pwaInstallPromptEvent` | `apps/web/src/app.html` early-capture script | Stashes the `beforeinstallprompt` event on first fire so cached-SW repeat visits don't lose it before the framework loads |
 | `window.__themeAttached` / `window.__pwaModuleAttached` | guard flags | HMR-safe idempotency for the listener wiring |
 
