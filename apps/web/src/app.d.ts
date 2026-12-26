@@ -64,6 +64,10 @@ declare global {
   }
 
   interface Window {
+    /** GA4 command queue and helper, set by $lib/analytics. */
+    dataLayer: unknown[];
+    gtag: (...args: unknown[]) => void;
+
     /** Set by $lib/theme on first client-side import. */
     __theme?: ThemeGlobals;
     /** HMR / repeat-import idempotency guard for $lib/theme. */
